@@ -1,9 +1,10 @@
 import type { Job, Stage } from "@job-hunter/contracts";
-import { date, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 export const jobs = pgTable("jobs", {
   id: uuid().primaryKey().defaultRandom(),
   url: text().notNull().unique(),
+  source: text().notNull().default("Legacy"),
   title: text().notNull(),
   company: text().notNull(),
   description: text().notNull(),
@@ -13,4 +14,9 @@ export const jobs = pgTable("jobs", {
   followUp: date("follow_up"),
   history: jsonb().$type<Job["history"]>().notNull().default([]),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const integrationSettings = pgTable("integrations", {
+  name: text().primaryKey(),
+  enabled: boolean().notNull(),
 });

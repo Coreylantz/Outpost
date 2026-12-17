@@ -15,6 +15,13 @@
       "when": 1797543867821,
       "tag": "0001_tracking",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797546323273,
+      "tag": "0002_integrations",
+      "breakpoints": true
     }
   ]
 }

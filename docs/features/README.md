@@ -14,3 +14,6 @@ Each ticket uses a stable ID, title, status, one user outcome and two acceptance
 - [JH-10 · Fill a simple application](JH-10-fill-a-simple-application.md)
 - [JH-11 · Receive phone notifications](JH-11-receive-phone-notifications.md)
 - [JH-12 · Access privately from anywhere](JH-12-access-privately-from-anywhere.md)
+- [JH-13 · Control integrations](JH-13-integrations.md)
+- [JH-14 · Recover a posting](JH-14-import.md)
+- [JH-15 · Search job providers](JH-15-providers.md)

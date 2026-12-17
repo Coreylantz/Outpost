@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, cleanup } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { jobsPath, manualEntryCode } from "@job-hunter/contracts";
+import { integrationsPath, discoveryPath, jobsPath, manualEntryCode } from "@job-hunter/contracts";
 import { App } from "./App";
 
 HTMLDialogElement.prototype.showModal = function () {
@@ -141,4 +141,105 @@ it("Given a move fails, When the server rejects it, Then the card stays in its o
   await user.selectOptions(await screen.findByLabelText("Move Developer"), "Applied");
   expect(await screen.findByRole("alert")).toBeTruthy();
   expect(screen.getByDisplayValue("Saved")).toBeTruthy();
+});
+
+const settings = { Direct: true, FreeHire: false, JSearch: false, jsearchConfigured: false };
+it("Given disabled providers, When I enable FreeHire, Then the server confirms the setting and JSearch remains unavailable", async () => {
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json([]))
+    .mockResolvedValueOnce(Response.json(settings))
+    .mockResolvedValueOnce(Response.json({ ...settings, FreeHire: true }));
+  vi.stubGlobal("fetch", request);
+  const user = setup();
+  await user.click(screen.getByRole("button", { name: "Integrations" }));
+  await user.click(await screen.findByRole("switch", { name: "FreeHire" }));
+  expect(await screen.findByRole("switch", { name: "FreeHire", checked: true })).toBeTruthy();
+  expect(request).toHaveBeenLastCalledWith(
+    integrationsPath,
+    expect.objectContaining({
+      method: "PATCH",
+      body: JSON.stringify({ name: "FreeHire", enabled: true }),
+    }),
+  );
+  expect(screen.getByRole("switch", { name: "JSearch" }).hasAttribute("disabled")).toBe(true);
+});
+it("Given an enabled provider, When I preview a match, Then it is only stored after I choose Save job", async () => {
+  const result = {
+    title: posting.title,
+    description: posting.description,
+    url: posting.url,
+    company: posting.company,
+    source: "FreeHire",
+  };
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json([]))
+    .mockResolvedValueOnce(Response.json({ ...settings, FreeHire: true }))
+    .mockResolvedValueOnce(Response.json([result]))
+    .mockResolvedValueOnce(Response.json({ ...posting, source: result.source }, { status: 201 }));
+  vi.stubGlobal("fetch", request);
+  const user = setup();
+  await user.click(screen.getByRole("button", { name: "Discover" }));
+  await user.type(await screen.findByLabelText("Keywords"), "frontend");
+  await user.click(screen.getByRole("button", { name: "Search" }));
+  await user.click(await screen.findByText(posting.title));
+  expect(request).toHaveBeenLastCalledWith(
+    discoveryPath,
+    expect.objectContaining({
+      method: "POST",
+      body: JSON.stringify({ provider: "FreeHire", query: "frontend" }),
+    }),
+  );
+  await user.click(screen.getByRole("button", { name: "Save job" }));
+  expect(await screen.findByRole("button", { name: posting.title })).toBeTruthy();
+});
+it("Given a blocked posting, When I paste its text, Then I can edit the parsed details locally", async () => {
+  const request = vi.fn().mockResolvedValueOnce(Response.json([]));
+  vi.stubGlobal("fetch", request);
+  const user = setup();
+  await user.click(screen.getByRole("button", { name: "Add job" }));
+  await user.click(screen.getByRole("button", { name: "Paste text" }));
+  await user.click(screen.getByLabelText("Posting text"));
+  await user.paste("Developer\n\nAcme\nDevelop tooling");
+  await user.click(screen.getByRole("button", { name: "Review details" }));
+  expect(screen.getByDisplayValue(posting.company)).toBeTruthy();
+  expect(screen.getByDisplayValue(posting.description)).toBeTruthy();
+  const initialListRequest = 1;
+  expect(request).toHaveBeenCalledTimes(initialListRequest);
+});
+it("Given a blocked direct import, When I switch to paste, Then the URL survives and the details can be reviewed", async () => {
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json([]))
+    .mockResolvedValueOnce(Response.json({ code: manualEntryCode }, { status: 422 }));
+  vi.stubGlobal("fetch", request);
+  const user = setup();
+  await user.click(screen.getByRole("button", { name: "Add job" }));
+  await user.type(screen.getByLabelText("Job URL"), posting.url);
+  await user.click(screen.getByRole("button", { name: "Save job" }));
+  await screen.findByLabelText("Title");
+  await user.click(screen.getByRole("button", { name: "Paste text" }));
+  await user.click(screen.getByLabelText("Posting text"));
+  await user.paste("Developer\nAcme\nBuild\n\nTest");
+  await user.click(screen.getByRole("button", { name: "Review details" }));
+  expect(screen.getByDisplayValue(posting.url)).toBeTruthy();
+  expect((screen.getByLabelText("Description") as HTMLTextAreaElement).value).toBe("Build\n\nTest");
+});
+it("Given a partially typed manual entry, When I cancel pasting, Then the draft remains intact", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(Response.json([]))
+      .mockResolvedValueOnce(Response.json({ code: manualEntryCode }, { status: 422 })),
+  );
+  const user = setup();
+  await user.click(screen.getByRole("button", { name: "Add job" }));
+  await user.type(screen.getByLabelText("Job URL"), posting.url);
+  await user.click(screen.getByRole("button", { name: "Save job" }));
+  await user.type(await screen.findByLabelText("Title"), posting.title);
+  await user.click(screen.getByRole("button", { name: "Paste text" }));
+  await user.click(screen.getByRole("button", { name: "Back" }));
+  expect(screen.getByDisplayValue(posting.title)).toBeTruthy();
 });

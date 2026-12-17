@@ -1,3 +1,4 @@
+import { Integrations } from "./Integrations";
 import { Tracker } from "./Tracker";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -33,13 +34,26 @@ async function saveJob(input: JobInput) {
   return { saved: job.parse(data), isNew: response.status === created };
 }
 
-function AddJob({ onSave }: { onSave: (message: string) => void }) {
+type Panel = "Integrations" | "Discover" | "Add job";
+function JobPanel({
+  panel,
+  openSettings,
+  onSave,
+}: {
+  panel: Panel;
+  openSettings: () => void;
+  onSave: (message: string) => void;
+}) {
   const cache = useQueryClient();
   const [manual, setManual] = useState(false);
+  const [pasting, setPasting] = useState(false);
+  const [draft, setDraft] = useState<{ title: string; company: string; description: string }>();
+  const raw = useRef<HTMLTextAreaElement>(null);
   const title = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (manual) title.current?.focus();
-  }, [manual]);
+    if (pasting) raw.current?.focus();
+    else if (manual) title.current?.focus();
+  }, [manual, pasting]);
   const [invalid, setInvalid] = useState(false);
   const save = useMutation({
     mutationFn: saveJob,
@@ -61,25 +75,45 @@ function AddJob({ onSave }: { onSave: (message: string) => void }) {
       ]);
     },
   });
+  function submit(data: JobInput) {
+    save.mutate(data, {
+      onSuccess: (result) => {
+        if (result) onSave(result.isNew ? "Job saved." : "Job already saved.");
+      },
+    });
+  }
+  if (panel !== "Add job")
+    return (
+      <Integrations
+        configure={panel === "Integrations"}
+        openSettings={openSettings}
+        save={submit}
+        saving={save.isPending}
+        failed={save.isError}
+      />
+    );
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
+        if (pasting) {
+          const [, heading = "", company = "", description = ""] =
+            /^([^\n]+)\n*([^\n]*)\n*([\s\S]*)/.exec(raw.current?.value.trim() ?? "") ?? [];
+          setDraft({ title: heading.trim(), company: company.trim(), description });
+          setPasting(false);
+          setManual(true);
+          return;
+        }
         const parsed = jobInput.safeParse(Object.fromEntries(new FormData(event.currentTarget)));
         setInvalid(!parsed.success);
-        if (parsed.success)
-          save.mutate(parsed.data, {
-            onSuccess: (result) => {
-              if (result) onSave(result.isNew ? "Job saved." : "Job already saved.");
-            },
-          });
+        if (parsed.success) submit(parsed.data);
       }}
     >
       <label>
         Job URL
         <input
           type="url"
-          required
+          required={!pasting}
           name="url"
           placeholder="https://…"
           onChange={() => {
@@ -89,22 +123,67 @@ function AddJob({ onSave }: { onSave: (message: string) => void }) {
           readOnly={save.isPending}
         />
       </label>
-      {manual && (
+      {!draft && !pasting && (
+        <button
+          type="button"
+          disabled={save.isPending}
+          onClick={() => {
+            setPasting(true);
+            setInvalid(false);
+            save.reset();
+          }}
+        >
+          Paste text
+        </button>
+      )}
+      {pasting && (
         <>
-          <p role="status">We couldn't read this posting. Enter the details below.</p>
+          <label>
+            Posting text
+            <textarea
+              ref={raw}
+              required
+              rows={8}
+              placeholder={"Job title\nCompany\nJob description"}
+            />
+          </label>
+          <p className="hint">
+            Put the title and company on separate lines above the description. Review locally before
+            saving.
+          </p>
+          <button type="button" onClick={() => setPasting(false)}>
+            Back
+          </button>
+        </>
+      )}
+      {manual && (
+        <fieldset
+          className="manual"
+          hidden={pasting}
+          disabled={pasting}
+          key={draft ? "paste" : "manual"}
+        >
+          {draft ? (
+            <>
+              <input type="hidden" name="source" value="Paste" />
+              <p role="status">Review the details and add the original URL before saving.</p>
+            </>
+          ) : (
+            <p role="status">Direct import unavailable. Enter the details below.</p>
+          )}
           <label>
             Title
-            <input ref={title} required name="title" />
+            <input ref={title} defaultValue={draft?.title} required name="title" />
           </label>
           <label>
             Company
-            <input required name="company" />
+            <input defaultValue={draft?.company} required name="company" />
           </label>
           <label>
             Description
-            <textarea required name="description" rows={5} />
+            <textarea defaultValue={draft?.description} required name="description" rows={5} />
           </label>
-        </>
+        </fieldset>
       )}
       {invalid && (
         <p role="alert">Use a public http or https link and check that the details are complete.</p>
@@ -113,7 +192,7 @@ function AddJob({ onSave }: { onSave: (message: string) => void }) {
         <p role="alert">Unable to save this job. Check your connection and try again.</p>
       )}
       <button className="primary" disabled={save.isPending}>
-        {save.isPending ? "Saving…" : "Save job"}
+        {pasting ? "Review details" : save.isPending ? "Saving…" : "Save job"}
       </button>
     </form>
   );
@@ -121,7 +200,15 @@ function AddJob({ onSave }: { onSave: (message: string) => void }) {
 
 export function App() {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [adding, setAdding] = useState(false);
+  const [panel, setPanel] = useState<Panel>();
+  function close() {
+    dialog.current?.close();
+    setPanel(undefined);
+  }
+  function launch(name: Panel) {
+    setMessage("");
+    setPanel(name);
+  }
   const [message, setMessage] = useState("");
   const [offline, setOffline] = useState(!navigator.onLine);
   const jobs = useQuery({ queryKey: jobsKey, queryFn: loadJobs, retry: false, enabled: !offline });
@@ -138,11 +225,11 @@ export function App() {
     };
   }, []);
   useLayoutEffect(() => {
-    if (adding) {
-      dialog.current?.showModal();
+    if (panel) {
+      if (!dialog.current?.open) dialog.current?.showModal();
       dialog.current?.querySelector("input")?.focus();
     }
-  }, [adding]);
+  }, [panel]);
   const [dark, setDark] = useState(() =>
     localStorage.theme ? localStorage.theme === "dark" : Boolean(systemTheme?.matches),
   );
@@ -167,6 +254,13 @@ export function App() {
             <img src="/icon.svg" alt="" width="35" height="35" />
             Job Hunter
           </strong>
+          <button
+            className="settings-link"
+            disabled={offline}
+            onClick={() => launch("Integrations")}
+          >
+            Integrations
+          </button>
           <button
             className="icon"
             aria-label="Dark mode"
@@ -200,16 +294,14 @@ export function App() {
       <main className="wrap">
         <div className="row">
           <h1>Job tracker</h1>
-          <button
-            className="primary"
-            onClick={() => {
-              setMessage("");
-              setAdding(true);
-            }}
-            disabled={offline}
-          >
-            <span aria-hidden="true">＋</span>Add job
-          </button>
+          <div className="row">
+            <button disabled={offline} onClick={() => launch("Discover")}>
+              Discover
+            </button>
+            <button className="primary" onClick={() => launch("Add job")} disabled={offline}>
+              <span aria-hidden="true">＋</span>Add job
+            </button>
+          </div>
         </div>
         <div role="status">{offline ? "You’re offline." : message}</div>
         {offline || jobs.isError ? (
@@ -230,26 +322,20 @@ export function App() {
           <Tracker jobs={jobs.data} clearNotice={() => setMessage("")} />
         )}
       </main>
-      {adding && (
-        <dialog onCancel={() => setAdding(false)} ref={dialog} aria-labelledby="heading">
+      {panel && (
+        <dialog onCancel={close} ref={dialog} aria-labelledby="heading">
           <div className="row">
-            <h2 id="heading">Add job</h2>
-            <button
-              className="icon"
-              aria-label="Close"
-              onClick={() => {
-                dialog.current?.close();
-                setAdding(false);
-              }}
-            >
+            <h2 id="heading">{panel}</h2>
+            <button className="icon" aria-label="Close" onClick={close}>
               ×
             </button>
           </div>
-          <AddJob
+          <JobPanel
+            panel={panel}
+            openSettings={() => launch("Integrations")}
             onSave={(notice) => {
               setMessage(notice);
-              dialog.current?.close();
-              setAdding(false);
+              close();
             }}
           />
         </dialog>

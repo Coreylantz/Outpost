@@ -401,3 +401,75 @@ main.wrap {
     flex-grow: 1;
   }
 }
+.settings-link {
+  margin-inline-start: auto;
+  border: 0;
+  padding: 0.45rem;
+  font-size: 0.95rem;
+}
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1.1rem;
+  border-block-start: 1px solid var(--line);
+}
+.setting p,
+.hint {
+  color: var(--muted);
+  font-size: 0.93rem;
+  margin: 0;
+}
+.setting button {
+  min-width: 4rem;
+  padding: 0.5rem;
+  border-color: var(--muted);
+  border-radius: 2rem;
+}
+.setting button[aria-checked="true"] {
+  color: var(--contrast);
+  background: var(--accent);
+}
+.setting button:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+  color: var(--muted);
+}
+details {
+  border-block-start: 1px solid var(--line);
+}
+summary {
+  cursor: pointer;
+  padding-block: 1rem;
+}
+details .description {
+  margin-block-start: 1rem;
+}
+@media (width < 26rem) {
+  header .row {
+    gap: 0.35rem;
+  }
+  .brand {
+    gap: 0.35rem;
+    font-size: 1rem;
+  }
+  .brand img {
+    width: 1.7rem;
+    height: 1.7rem;
+  }
+  .settings-link {
+    padding-inline: 0;
+    font-size: 0.875rem;
+  }
+}
+.manual {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+.manual:not([hidden]) {
+  display: grid;
+  gap: 1rem;
+}

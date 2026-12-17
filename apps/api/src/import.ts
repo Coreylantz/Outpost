@@ -1,3 +1,4 @@
+import { constants as http } from "node:http2";
 import { lookup } from "node:dns";
 import { get as httpGet, type IncomingMessage } from "node:http";
 import { get as httpsGet } from "node:https";
@@ -14,7 +15,9 @@ export function isPublicAddress(address: string) {
   return ipaddr.parse(address).range() === "unicast";
 }
 
-function request(url: URL) {
+function request(url: URL, signal: AbortSignal) {
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password)
+    throw Error("Unsupported URL");
   const host = url.hostname.replace(/^\[|\]$/g, "");
   if (url.port || (isIP(host) && !isPublicAddress(host))) {
     throw new Error("Unsupported destination");
@@ -25,7 +28,7 @@ function request(url: URL) {
       url,
       {
         agent: false,
-        signal: AbortSignal.timeout(timeoutMs),
+        signal,
         // Use the checked address for this socket, without a second DNS lookup.
         lookup(hostname, options, callback) {
           lookup(hostname, (error, address, family) => {
@@ -43,10 +46,37 @@ function request(url: URL) {
   });
 }
 
+const redirects = new Set<number>([
+  http.HTTP_STATUS_MOVED_PERMANENTLY,
+  http.HTTP_STATUS_FOUND,
+  http.HTTP_STATUS_SEE_OTHER,
+  http.HTTP_STATUS_TEMPORARY_REDIRECT,
+  http.HTTP_STATUS_PERMANENT_REDIRECT,
+]);
+const maxRedirects = 3;
 export async function importPosting(url: string) {
-  const response = await request(new URL(url));
-  // Never follow redirects or parse an error page.
-  if (response.statusCode !== ok) {
+  const signal = AbortSignal.timeout(timeoutMs);
+  let current = new URL(url);
+  let response = await request(current, signal);
+  let followed = 0;
+  while (response.statusCode !== ok) {
+    response.destroy();
+    const location = response.headers.location;
+    if (
+      !location ||
+      !response.statusCode ||
+      !redirects.has(response.statusCode) ||
+      followed >= maxRedirects
+    )
+      return;
+    const next = new URL(location, current);
+    if (current.protocol === "https:" && next.protocol !== "https:") return;
+    current = next;
+    followed++;
+    response = await request(current, signal);
+  }
+  const contentType = response.headers?.["content-type"];
+  if (contentType && !/^(text\/html|application\/xhtml\+xml)(;|$)/i.test(contentType)) {
     response.destroy();
     return;
   }
@@ -84,4 +114,23 @@ export function extractPosting(url: string, html: string) {
       if (parsed.success) return parsed.data;
     }
   }
+
+  // Restrict the fallback to a single explicitly marked job, avoiding search and login pages.
+  $("script,style,nav,noscript,header,footer,form,aside,template,iframe,button").remove();
+  const onePosting = 1;
+  const title = $("h1");
+  const description = $(
+    '.job-description, #job-description, [itemtype$="/JobPosting"] [itemprop="description"]',
+  );
+  if (title.length !== onePosting || description.length !== onePosting) return;
+  description.find("p,li,br,div").after("\n");
+  const parsed = posting.safeParse({
+    url,
+    title: title.text(),
+    company:
+      $('[itemprop="hiringOrganization"] [itemprop="name"],.company-name').first().text() ||
+      $('meta[property="og:site_name"]').attr("content"),
+    description: description.text(),
+  });
+  if (parsed.success) return parsed.data;
 }

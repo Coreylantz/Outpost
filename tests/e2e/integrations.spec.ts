@@ -1,0 +1,106 @@
+import { randomUUID } from "node:crypto";
+import { AxeBuilder } from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import {
+  discoveryPath,
+  integrations,
+  integrationsPath,
+  job,
+  jobsPath,
+} from "../../packages/contracts/index";
+import { connect, eq, jobs } from "../../packages/database/index";
+
+// Keep the provider stub in control of every discovery request.
+test.use({ serviceWorkers: "block", viewport: { width: 320, height: 720 } });
+
+const provider = "FreeHire";
+
+test("Given a disabled provider, When I enable it and reload, Then I can review a result before saving it", async ({
+  page,
+  request,
+}) => {
+  const settingsResponse = await request.get(integrationsPath);
+  const initial = integrations.parse(await settingsResponse.json());
+  async function configure(enabled: boolean) {
+    await expect(
+      await request.patch(integrationsPath, { data: { name: provider, enabled } }),
+    ).toBeOK();
+  }
+  const query = "Frontend in Toronto";
+  const url = "https://example.invalid/jobs/" + randomUUID();
+  const posting = {
+    title: "Senior Frontend Engineer",
+    company: "Example Studio",
+    description: "Build accessible forms",
+    url,
+    source: provider,
+  };
+  await page.route("**" + discoveryPath, (route) => route.fulfill({ json: [posting] }));
+  const settings = page.getByRole("button", { name: "Integrations" });
+  const toggle = page.getByRole("switch", { name: provider });
+  const dialog = page.getByRole("dialog");
+  const axe = new AxeBuilder({ page });
+  try {
+    await configure(false);
+    await page.goto("/");
+    await settings.click();
+    await expect(toggle).toBeEnabled();
+    await expect(toggle).not.toBeChecked();
+    expect((await axe.analyze()).violations).toEqual([]);
+    const saved = page.waitForResponse(
+      (response) =>
+        response.url().endsWith(integrationsPath) && response.request().method() === "PATCH",
+    );
+    await toggle.press("Space");
+    expect((await saved).ok()).toBe(true);
+    await expect(toggle).toBeChecked();
+    await page.reload();
+    await settings.click();
+    await expect(toggle).toBeChecked();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Dark mode" }).click();
+    await page.getByRole("button", { name: "Discover", exact: true }).click();
+    await dialog.getByLabel("Keywords").fill(query);
+    const search = page.waitForRequest("**" + discoveryPath);
+    await dialog.getByRole("button", { name: "Search", exact: true }).click();
+    expect((await search).postDataJSON()).toEqual({ query, provider });
+    await dialog.getByText(posting.title).click();
+    await expect(dialog).toContainText(posting.description);
+    expect((await axe.analyze()).violations).toEqual([]);
+    async function stored() {
+      const response = await request.get(jobsPath);
+      return job
+        .array()
+        .parse(await response.json())
+        .find((item) => item.url === url);
+    }
+    expect(await stored()).toBeUndefined();
+    await dialog.getByRole("button", { name: "Save job" }).click();
+    await expect.poll(stored).toMatchObject(posting);
+  } finally {
+    await configure(initial.FreeHire);
+    const db = connect(process.env.TEST_DATABASE_URL);
+    await db
+      .delete(jobs)
+      .where(eq(jobs.url, url))
+      .finally(() => db.$client.end());
+  }
+});
+
+test("Given pasted text, When I review it, Then I can edit the extracted details locally", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Add job" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Paste text" }).click();
+  const title = "Senior Frontend Engineer";
+  const company = "Example Studio";
+  const description = "Build accessible forms for public libraries.";
+  await dialog.getByLabel("Posting text").fill([title, company, description].join("\n"));
+  await dialog.getByRole("button", { name: "Review details" }).click();
+  await expect(dialog.getByLabel("Title")).toHaveValue(title);
+  await expect(dialog.getByLabel("Company")).toHaveValue(company);
+  await expect(dialog.getByLabel("Description")).toHaveValue(description);
+  await dialog.getByLabel("Title").fill("Updated role");
+});

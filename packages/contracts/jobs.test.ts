@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { jobInput, normalizeUrl, trackingUpdate } from "./index";
+import { discoveryQuery, jobInput, normalizeUrl, trackingUpdate } from "./index";
 
 it("ignores tracking parameters while preserving job identifiers", () => {
   expect(normalizeUrl("https://EXAMPLE.org/jobs?utm_source=email&id=abc")).toBe(
@@ -39,4 +39,26 @@ it("requires valid tracking changes and rejects empty edits", () => {
   );
   for (const edit of [{}, { stage: "??" }, { followUp: "2026-02-30" }, { company: "x" }])
     expect(trackingUpdate.safeParse(edit).success).toBe(false);
+});
+
+it("keeps discovery bounded to known providers and explicit search terms", () => {
+  expect(
+    discoveryQuery.safeParse({ provider: "FreeHire", query: "frontend in Toronto" }).success,
+  ).toBe(true);
+  for (const input of [
+    { provider: "Other", query: "jobs" },
+    { provider: "JSearch", query: "   " },
+    { provider: "FreeHire", query: "jobs", notes: "private" },
+  ])
+    expect(discoveryQuery.safeParse(input).success).toBe(false);
+});
+
+it("uses the LinkedIn posting ID across regional and tracked job links only", () => {
+  const canonical = "https://www.linkedin.com/jobs/view/4437940223/";
+  expect(
+    normalizeUrl("https://ca.linkedin.com/jobs/view/developer-at-sample-4437940223?trackingId=abc"),
+  ).toBe(canonical);
+  expect(normalizeUrl(canonical + "?refId=abc")).toBe(canonical);
+  const unrelated = "https://notlinkedin.com/jobs/view/4437940223/?refId=abc";
+  expect(normalizeUrl(unrelated)).toBe(unrelated);
 });

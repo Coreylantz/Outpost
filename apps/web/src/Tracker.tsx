@@ -248,6 +248,7 @@ function Details({ item, versions, pending, failed, close, save }: DetailsProps)
           Original posting ↗
         </a>
       </p>
+      {item.source && <p className="hint">Source · {item.source}</p>}
       <form
         onSubmit={(e) => {
           e.preventDefault();

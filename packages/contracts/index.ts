@@ -5,6 +5,10 @@ export const apiPort = 3001;
 export const manualEntryCode = "MANUAL_ENTRY_REQUIRED";
 export function normalizeUrl(value: string) {
   const url = new URL(value);
+  if (!url.port && /(^|\.)linkedin\.com$/i.test(url.hostname)) {
+    const match = url.pathname.match(/^\/jobs\/view\/(?:[^/]+-)?(?<id>\d+)\/?$/);
+    if (match?.groups?.id) return `https://www.linkedin.com/jobs/view/${match.groups.id}/`;
+  }
   for (const key of new Set(url.searchParams.keys())) {
     if (/^(utm_.*|fbclid|gclid)$/i.test(key)) url.searchParams.delete(key);
   }
@@ -29,6 +33,7 @@ const maxLabelLength = 250;
 const maxDescriptionLength = 50000;
 const label = z.string().trim().nonempty().max(maxLabelLength);
 export const posting = link.extend({
+  source: z.enum(["Direct", "FreeHire", "JSearch", "Paste", "Manual", "Legacy"]).optional(),
   title: label,
   company: label,
   description: z.string().trim().nonempty().max(maxDescriptionLength),
@@ -70,3 +75,19 @@ export const job = posting.extend({
 export type Job = z.infer<typeof job>;
 export type Posting = z.infer<typeof posting>;
 export type JobInput = z.infer<typeof jobInput>;
+
+export const integrationsPath = "/api/integrations";
+export const discoveryPath = "/api/discover";
+export const providers = ["FreeHire", "JSearch"] as const;
+export const integration = z.enum(["Direct", ...providers]);
+export const integrationUpdate = z.strictObject({ name: integration, enabled: z.boolean() });
+export const integrations = z.strictObject({
+  Direct: z.boolean(),
+  FreeHire: z.boolean(),
+  JSearch: z.boolean(),
+  jsearchConfigured: z.boolean(),
+});
+export const discoveryQuery = z.strictObject({ provider: z.enum(providers), query: label });
+export const results = posting.array();
+export type DiscoveryQuery = z.infer<typeof discoveryQuery>;
+export type Integrations = z.infer<typeof integrations>;

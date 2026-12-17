@@ -1,10 +1,18 @@
 import { Readable } from "node:stream";
 import request from "supertest";
 import { afterAll, expect, it, describe, vi } from "vitest";
-import { job, jobsPath, manualEntryCode } from "@job-hunter/contracts";
+import {
+  discoveryPath,
+  integrationsPath,
+  job,
+  jobsPath,
+  manualEntryCode,
+} from "@job-hunter/contracts";
 import { connect } from "@job-hunter/database";
 import { createApp } from "./app";
 
+const search = vi.hoisted(() => vi.fn());
+vi.mock("./providers", () => ({ searchProvider: search }));
 const databaseUrl = process.env.TEST_DATABASE_URL;
 const invalid = 400;
 const forbidden = 403;
@@ -43,7 +51,7 @@ describe.runIf(databaseUrl)("job persistence", () => {
 
   it("imports a job from structured metadata and stores it", async () => {
     const { body } = await api.post(jobsPath).send({ url: importUrl }).expect(created);
-    expect(job.parse(body)).toMatchObject({ url: importUrl, ...fields });
+    expect(job.parse(body)).toMatchObject({ url: importUrl, source: "Direct", ...fields });
     expect((await api.get(jobsPath).expect(ok)).body).toContainEqual(body);
   });
 
@@ -53,7 +61,7 @@ describe.runIf(databaseUrl)("job persistence", () => {
       .post(jobsPath)
       .send({ url, ...fields })
       .expect(created);
-    expect(job.parse(body)).toMatchObject({ url, ...fields });
+    expect(job.parse(body)).toMatchObject({ url, source: "Manual", ...fields });
     await api
       .post(jobsPath)
       .send({ url: url + "?utm_source=feed" })
@@ -125,5 +133,74 @@ describe.runIf(databaseUrl)("job persistence", () => {
     await api.post(jobsPath).send({ url: "bad" }).expect(invalid);
     await api.post(jobsPath).send({ url: "http://127.0.0.1" }).expect(invalid);
     await api.post(jobsPath).send({ url: "file:///etc/hosts" }).expect(invalid);
+  });
+
+  it("persists opt-ins, denies disabled integrations and sanitizes upstream errors", async () => {
+    const unavailable = 409;
+    const gatewayError = 502;
+    const query = { provider: "FreeHire", query: "Developer" };
+    vi.stubEnv("JSEARCH_API_KEY", undefined);
+    try {
+      await api
+        .get(integrationsPath)
+        .expect(ok, { Direct: true, FreeHire: false, JSearch: false, jsearchConfigured: false });
+      await api.post(discoveryPath).send(query).expect(forbidden);
+      await api.get(integrationsPath).set("Host", "untrusted.example").expect(forbidden);
+      await api
+        .post(jobsPath)
+        .send({ ...fields, url: importUrl + "/disabled", source: "Legacy" })
+        .expect(invalid);
+      await api
+        .patch(integrationsPath)
+        .type("form")
+        .send({ name: "Direct", enabled: false })
+        .expect(unsupported);
+      await api
+        .patch(integrationsPath)
+        .send({ name: "JSearch", enabled: true })
+        .expect(unavailable);
+      await api
+        .patch(integrationsPath)
+        .set("Origin", "https://example.org")
+        .send({ name: "FreeHire", enabled: true })
+        .expect(forbidden);
+      await api.patch(integrationsPath).send({ name: "FreeHire", enabled: true }).expect(ok);
+      const next = request(createApp(db));
+      await next
+        .post(discoveryPath)
+        .send({ ...query, notes: "private" })
+        .expect(invalid);
+      expect(search).not.toHaveBeenCalled();
+      search
+        .mockResolvedValueOnce([{ url, ...fields, source: "FreeHire" }])
+        .mockRejectedValueOnce(Error("secret"));
+      await next
+        .post(discoveryPath)
+        .send(query)
+        .expect(ok, [{ url, ...fields, source: "FreeHire" }]);
+      const failure = await next.post(discoveryPath).send(query).expect(gatewayError);
+      expect(failure.text).not.toContain("secret");
+      const rateLimited = 429;
+      const allowedPerMinute = 10;
+      search.mockResolvedValue([]);
+      for (let count = 0; count < allowedPerMinute; count++)
+        await api.post(discoveryPath).send(query).expect(ok);
+      await api.post(discoveryPath).send(query).expect(rateLimited);
+      await api.patch(integrationsPath).send({ name: "FreeHire", enabled: false }).expect(ok);
+      await next.post(discoveryPath).send(query).expect(forbidden);
+      await api.patch(integrationsPath).send({ name: "Direct", enabled: false }).expect(ok);
+      await next
+        .post(jobsPath)
+        .send({ url: importUrl + "/disabled" })
+        .expect(unprocessable);
+      await next
+        .post(jobsPath)
+        .send({ url: importUrl + "/disabled", ...fields, source: "Paste" })
+        .expect(created);
+    } finally {
+      vi.unstubAllEnvs();
+      await db.$client.query("DELETE FROM jobs WHERE url=$1", [importUrl + "/disabled"]);
+      await db.$client.query("DELETE FROM integrations");
+    }
   });
 });

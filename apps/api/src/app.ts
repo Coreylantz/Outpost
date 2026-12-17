@@ -1,9 +1,24 @@
 import express from "express";
-import { jobsPath, job, jobInput, manualEntryCode, trackingUpdate } from "@job-hunter/contracts";
-import { jobs, desc, eq, type connect } from "@job-hunter/database";
+import {
+  discoveryPath,
+  discoveryQuery,
+  integrationsPath,
+  integrationUpdate,
+  jobsPath,
+  job,
+  jobInput,
+  manualEntryCode,
+  trackingUpdate,
+} from "@job-hunter/contracts";
+import { integrationSettings, jobs, desc, eq, type connect } from "@job-hunter/database";
 import { importPosting } from "./import";
 
+import { searchProvider } from "./providers";
+
 const status = {
+  conflict: 409,
+  limited: 429,
+  gateway: 502,
   created: 201,
   invalid: 400,
   forbidden: 403,
@@ -32,9 +47,58 @@ export function createApp(db: ReturnType<typeof connect>) {
   app.get(jobsPath, async (_req, res) => {
     res.json(await db.select().from(jobs).orderBy(desc(jobs.createdAt)));
   });
-  app.use(jobsPath, express.json({ limit: "512kb" }), (req, res, next) => {
-    if (!req.is("application/json")) return res.sendStatus(status.unsupported);
-    next();
+  async function settings() {
+    const flags = Object.fromEntries(
+      (await db.select().from(integrationSettings)).map((row) => [row.name, row.enabled]),
+    );
+    const jsearchConfigured = Boolean(process.env.JSEARCH_API_KEY?.trim());
+    return {
+      Direct: flags.Direct ?? true,
+      FreeHire: flags.FreeHire ?? false,
+      JSearch: jsearchConfigured && Boolean(flags.JSearch),
+      jsearchConfigured,
+    };
+  }
+  app.get(integrationsPath, async (_req, res) => {
+    res.json(await settings());
+  });
+  app.use(
+    [jobsPath, integrationsPath, discoveryPath],
+    express.json({ limit: "512kb" }),
+    (req, res, next) => {
+      if (!req.is("application/json")) return res.sendStatus(status.unsupported);
+      next();
+    },
+  );
+  app.patch(integrationsPath, async (req, res) => {
+    const parsed = integrationUpdate.safeParse(req.body);
+    if (!parsed.success) return res.sendStatus(status.invalid);
+    const { name, enabled } = parsed.data;
+    if (name === "JSearch" && enabled && !process.env.JSEARCH_API_KEY?.trim())
+      return res.sendStatus(status.conflict);
+    await db
+      .insert(integrationSettings)
+      .values(parsed.data)
+      .onConflictDoUpdate({ target: integrationSettings.name, set: { enabled } });
+    res.json(await settings());
+  });
+  // Single-owner process. Count failures too, since providers may charge for them.
+  const minuteMs = 60_000;
+  const searchesPerMinute = 10;
+  let recentSearches: number[] = [];
+  app.post(discoveryPath, async (req, res) => {
+    const input = discoveryQuery.safeParse(req.body);
+    if (!input.success) return res.sendStatus(status.invalid);
+    if (!(await settings())[input.data.provider]) return res.sendStatus(status.forbidden);
+    const now = Date.now();
+    recentSearches = recentSearches.filter((time) => time > now - minuteMs);
+    if (recentSearches.length >= searchesPerMinute) return res.sendStatus(status.limited);
+    recentSearches.push(now);
+    try {
+      res.json(await searchProvider(input.data));
+    } catch {
+      res.sendStatus(status.gateway);
+    }
   });
   app.patch(jobsPath + "/:id", async (req, res) => {
     const id = job.shape.id.safeParse(req.params.id);
@@ -71,12 +135,15 @@ export function createApp(db: ReturnType<typeof connect>) {
     };
     const existing = await find();
     if (existing) return res.json(existing);
+    const manual = "title" in input.data ? input.data : undefined;
+    if (manual && (manual.source === "Legacy" || manual.source === "Direct"))
+      return res.sendStatus(status.invalid);
     const snapshot =
-      "title" in input.data ? input.data : await importPosting(url).catch(() => undefined);
+      manual ?? ((await settings()).Direct && (await importPosting(url).catch(() => undefined)));
     if (!snapshot) return res.status(status.manual).json({ code: manualEntryCode });
     const [saved] = await db
       .insert(jobs)
-      .values(snapshot)
+      .values({ ...snapshot, source: manual ? (snapshot.source ?? "Manual") : "Direct" })
       .onConflictDoNothing({ target: jobs.url })
       .returning();
     if (saved) return res.status(status.created).json(saved);

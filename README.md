@@ -1,6 +1,6 @@
 # Job Hunter
 
-A local job search PWA. Save a posting from its public URL, then open the saved copy even if the original disappears. Pages with JobPosting JSON-LD can import automatically. Redirects, blocked pages and unsupported formats prompt for manual details.
+A local job search PWA. Save a posting from its public URL, then open the saved copy even if the original disappears. Pages with JobPosting JSON-LD can import automatically. The importer also checks safe redirects and marked HTML descriptions. For blocked pages, use **Add job → Paste text**. Enter the title, company and description on separate lines, review the fields and supply the original link.
 
 Open a job title to edit its stage, resume version label, notes and follow-up date. Due follow-ups appear on the local calendar day. Each stage change records the current resume label. Resume file uploads are planned separately.
 
@@ -9,6 +9,12 @@ Search by title or company and switch between List and Board. Drag a card to a s
 The app has no authentication. Keep it on loopback. The offline shell lets you retry a connection. Saved jobs require the local API.
 
 [Agent guide](AGENTS.md) · [Decisions](docs/decisions.md) · [Backlog](docs/features/README.md) · [Ideas](docs/ideas.md) · [AI evaluations](docs/evals.md)
+
+## Search integrations
+
+Open **Integrations** to control direct page downloads, FreeHire and JSearch independently. Direct import starts on. Search providers start off. Enable FreeHire, open **Discover**, and search for `Clio software developer in Toronto`. Expand a result to review it before saving. Search uses Canada as the country filter.
+
+JSearch is optional. Set `JSEARCH_API_KEY` in the server's ignored .env file with an OpenWeb Ninja key, restart the API and enable JSearch in Integrations. Queries can spend provider credits. See the [integration plan, security controls and live checks](docs/integrations.md).
 
 ## Development
 
