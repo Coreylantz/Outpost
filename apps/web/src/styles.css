@@ -13,13 +13,14 @@ ul {
   margin: 0;
 }
 .workspace {
-  --bg: #faf9f6;
-  --surface: #fff;
-  --ink: #162e2a;
-  --muted: #526965;
-  --accent: #154f42;
-  --contrast: white;
-  --line: #d7dfda;
+  --bg: #fff8e8;
+  --surface: #fffef9;
+  --tint: #f1ecdf;
+  --ink: #20204c;
+  --muted: #57556e;
+  --accent: #292961;
+  --contrast: #fff8e8;
+  --line: #d6d1c5;
   background: var(--bg);
   color: var(--ink);
   min-height: 100dvh;
@@ -27,16 +28,17 @@ ul {
 }
 .workspace[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #11221f;
-  --surface: #1c302c;
-  --ink: #faf9f6;
-  --muted: #b4cbc2;
-  --accent: #caf09c;
-  --contrast: #11221f;
-  --line: #39524c;
+  --tint: #19193c;
+  --bg: #151532;
+  --surface: #23234b;
+  --ink: #fff8e8;
+  --muted: #d0cdea;
+  --accent: #fff0c5;
+  --contrast: #151532;
+  --line: #51517a;
 }
 .wrap {
-  width: min(65rem, 90%);
+  width: min(78rem, 90%);
   margin-inline: auto;
 }
 .row,
@@ -60,10 +62,10 @@ header {
   font-size: 1.25rem;
 }
 main {
-  padding-block-start: clamp(2rem, 7vw, 5rem);
+  padding-block-start: clamp(1.5rem, 4vw, 3rem);
 }
 main > .row {
-  margin-block-end: 1.8rem;
+  margin-block-end: 1.3rem;
 }
 h1,
 h2 {
@@ -75,12 +77,13 @@ h2 {
 h2 {
   font-size: clamp(1.7rem, 3vw, 2rem);
 }
+select,
 input,
 textarea,
 button {
   font: inherit;
   border: 1px solid var(--line);
-  padding: 0.65rem 1rem;
+  padding: 0.78rem 1rem;
   border-radius: 0.7rem;
   background: var(--surface);
   color: inherit;
@@ -124,14 +127,13 @@ button:hover:enabled {
 [role="status"]:not(:empty) {
   margin-block: 1rem;
 }
-.empty,
-li {
+.empty {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 1.2rem;
 }
 .empty {
-  padding: clamp(2rem, 7vw, 5rem) 1.4rem;
+  padding: clamp(2rem, 5vw, 3.5rem) 1.4rem;
   display: grid;
   gap: 1rem;
   justify-items: center;
@@ -150,39 +152,6 @@ ul {
   display: grid;
   gap: 1rem;
 }
-li {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.6rem;
-  padding: 1rem 1.5rem;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-.listing {
-  border: none;
-  padding: 0;
-  text-align: start;
-  font-size: 1.15rem;
-  color: var(--ink);
-  margin-inline-end: auto;
-}
-.listing::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-li:has(.listing:hover) {
-  border-color: var(--accent);
-}
-.listing:hover:enabled {
-  box-shadow: none;
-  text-decoration: underline;
-}
-time {
-  font-size: 0.875rem;
-}
 dialog {
   width: min(34rem, 92%);
   padding: clamp(1rem, 4vw, 2rem);
@@ -193,7 +162,7 @@ dialog {
   overflow-wrap: anywhere;
 }
 dialog::backdrop {
-  background: rgb(10 30 28/0.48);
+  background: rgb(16 16 44/0.48);
 }
 dialog .row,
 dialog p {
@@ -217,6 +186,7 @@ label {
 form {
   gap: 1rem;
 }
+select,
 input,
 textarea {
   width: 100%;
@@ -225,4 +195,209 @@ textarea {
 }
 textarea {
   resize: vertical;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+select {
+  cursor: pointer;
+  min-height: 2.75rem;
+}
+.toolbar {
+  margin-bottom: 1.2rem;
+}
+.toolbar input {
+  width: min(100%, 24rem);
+}
+.views {
+  display: flex;
+  border-radius: 0.85rem;
+  background: var(--surface);
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+}
+.views button {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  min-height: 2.4rem;
+  border: none;
+  padding: 0.4rem 0.9rem;
+}
+.views svg {
+  stroke: currentColor;
+  width: 1rem;
+  height: 1rem;
+  stroke-width: 2;
+}
+.views button[aria-pressed="true"],
+.initial {
+  background: var(--accent);
+  color: var(--contrast);
+}
+.jobs {
+  list-style: none;
+}
+.job {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-radius: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.job[data-selected="true"] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.initial {
+  display: grid;
+  place-items: center;
+  width: 2.65rem;
+  aspect-ratio: 1;
+  border-radius: 0.85rem;
+  font:
+    600 1.3rem Georgia,
+    serif;
+}
+.identity {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.listing {
+  background: none;
+  border: none;
+  font-size: 1.1rem;
+  min-height: 1.75rem;
+  text-align: left;
+  padding: 0;
+  border-radius: 0.25rem;
+  overflow-wrap: anywhere;
+}
+.listing:hover:enabled {
+  box-shadow: none;
+  text-decoration: underline;
+}
+.identity p,
+.when {
+  color: var(--muted);
+  font-size: 0.925rem;
+}
+.job select {
+  width: auto;
+  font-weight: 550;
+  padding: 0.45rem 0.75rem;
+  background: var(--tint);
+  font-size: 0.925rem;
+}
+.board-lanes .job {
+  gap: 0.7rem;
+  padding: 1rem;
+  align-items: start;
+}
+.board-lanes .identity {
+  flex-basis: 7rem;
+}
+.board-lanes .initial {
+  width: 2rem;
+}
+.board-lanes .when,
+.board-lanes select {
+  width: 100%;
+}
+.board-lanes select {
+  min-height: 2.35rem;
+}
+.due {
+  padding: 0.9rem 1.1rem;
+  background: var(--accent);
+  color: var(--contrast);
+  border-radius: 1rem;
+  margin-block: 1.25rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.due h2 {
+  font: 600 1rem system-ui;
+  letter-spacing: normal;
+}
+.due h2 span {
+  margin-inline-start: 0.5rem;
+}
+.due button {
+  flex: 1 1 19rem;
+  min-width: 0;
+  color: var(--ink);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.due button:focus-visible {
+  outline-color: var(--contrast);
+}
+.notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.notice:has(button) {
+  margin-block-end: 1rem;
+}
+.notice button {
+  border-color: var(--muted);
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: 1rem;
+}
+dialog h3 {
+  margin-block: 1.75rem 0.6rem;
+}
+dialog form {
+  gap: 0.9rem;
+}
+dialog h2 {
+  min-width: 0;
+}
+label {
+  font-weight: 600;
+}
+label :is(input, select, textarea) {
+  font-weight: 400;
+}
+
+main.wrap {
+  container-type: inline-size;
+}
+@container (width < 30rem) {
+  h1 {
+    font-size: 1.75rem;
+  }
+  main > .row .primary {
+    padding-inline: 0.8rem;
+    gap: 0.25rem;
+  }
+  .toolbar {
+    margin-bottom: 0.75rem;
+  }
+  .due {
+    padding: 0.8rem;
+  }
+  .job {
+    padding: 1rem;
+  }
+  .jobs .identity {
+    flex-basis: 8rem;
+  }
+  .job select {
+    flex-grow: 1;
+  }
 }

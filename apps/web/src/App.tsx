@@ -1,3 +1,4 @@
+import { Tracker } from "./Tracker";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -9,6 +10,7 @@ import {
   type JobInput,
 } from "@job-hunter/contracts";
 
+const systemTheme = window.matchMedia?.("(prefers-color-scheme: dark)");
 const jobsKey = [jobsPath];
 const created = 201;
 const manualStatus = 422;
@@ -118,10 +120,10 @@ function AddJob({ onSave }: { onSave: (message: string) => void }) {
 }
 
 export function App() {
-  const [selected, setSelected] = useState<Job | null>();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [adding, setAdding] = useState(false);
   const [message, setMessage] = useState("");
   const [offline, setOffline] = useState(!navigator.onLine);
-  const dialog = useRef<HTMLDialogElement>(null);
   const jobs = useQuery({ queryKey: jobsKey, queryFn: loadJobs, retry: false, enabled: !offline });
   useEffect(() => {
     function update() {
@@ -135,24 +137,28 @@ export function App() {
       window.removeEventListener("offline", update);
     };
   }, []);
-  function closeDialog() {
-    dialog.current?.close();
-    setSelected(undefined);
-  }
-  function open(item?: Job) {
-    setMessage("");
-    setSelected(item ?? null);
-  }
   useLayoutEffect(() => {
-    if (selected !== undefined) {
+    if (adding) {
       dialog.current?.showModal();
       dialog.current?.querySelector("input")?.focus();
     }
-  }, [selected]);
-  const [dark, setDark] = useState(
-    localStorage.theme === "dark" ||
-      (!localStorage.theme && window.matchMedia?.("(prefers-color-scheme: dark)").matches),
+  }, [adding]);
+  const [dark, setDark] = useState(() =>
+    localStorage.theme ? localStorage.theme === "dark" : Boolean(systemTheme?.matches),
   );
+  useEffect(() => {
+    function followSystem(event: MediaQueryListEvent) {
+      if (!localStorage.theme) setDark(event.matches);
+    }
+    systemTheme?.addEventListener("change", followSystem);
+    return () => systemTheme?.removeEventListener("change", followSystem);
+  }, []);
+
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const surface = document.querySelector(".workspace");
+    if (meta && surface) meta.setAttribute("content", getComputedStyle(surface).backgroundColor);
+  }, [dark]);
   return (
     <div className="workspace" data-theme={dark ? "dark" : "light"}>
       <header>
@@ -179,15 +185,29 @@ export function App() {
               stroke="currentColor"
               strokeWidth="1.7"
             >
-              <path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z" />
+              {dark ? (
+                <>
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3" />
+                </>
+              ) : (
+                <path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z" />
+              )}
             </svg>
           </button>
         </div>
       </header>
       <main className="wrap">
         <div className="row">
-          <h1>Saved jobs</h1>
-          <button className="primary" onClick={() => open()} disabled={offline}>
+          <h1>Job tracker</h1>
+          <button
+            className="primary"
+            onClick={() => {
+              setMessage("");
+              setAdding(true);
+            }}
+            disabled={offline}
+          >
             <span aria-hidden="true">＋</span>Add job
           </button>
         </div>
@@ -206,57 +226,32 @@ export function App() {
           </div>
         ) : jobs.isPending ? (
           <p role="status">Loading jobs…</p>
-        ) : !jobs.data.length ? (
-          <div className="empty">
-            <img alt="" width="240" height="160" src="/folder.svg" />
-            <h2>Save your first job</h2>
-            <p>
-              Add a posting link to keep a copy of the job description, even after the listing
-              closes.
-            </p>
-          </div>
         ) : (
-          <ul>
-            {jobs.data.map((item) => (
-              <li key={item.id}>
-                <button className="listing" onClick={() => open(item)}>
-                  {item.title}
-                </button>
-                <span>{item.company}</span>
-                <time dateTime={item.createdAt}>
-                  {new Date(item.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
-                </time>
-              </li>
-            ))}
-          </ul>
+          <Tracker jobs={jobs.data} clearNotice={() => setMessage("")} />
         )}
       </main>
-      {selected !== undefined && (
-        <dialog onCancel={closeDialog} ref={dialog} aria-labelledby="heading">
+      {adding && (
+        <dialog onCancel={() => setAdding(false)} ref={dialog} aria-labelledby="heading">
           <div className="row">
-            <h2 id="heading">{selected?.title ?? "Add job"}</h2>
-            <button className="icon" aria-label="Close" onClick={closeDialog}>
+            <h2 id="heading">Add job</h2>
+            <button
+              className="icon"
+              aria-label="Close"
+              onClick={() => {
+                dialog.current?.close();
+                setAdding(false);
+              }}
+            >
               ×
             </button>
           </div>
-          {selected ? (
-            <>
-              <strong>{selected.company}</strong>
-              <p>
-                <a href={selected.url} rel="noreferrer" target="_blank">
-                  {selected.url}
-                </a>
-              </p>
-              <p className="description">{selected.description}</p>
-            </>
-          ) : (
-            <AddJob
-              onSave={(notice) => {
-                setMessage(notice);
-                closeDialog();
-              }}
-            />
-          )}
+          <AddJob
+            onSave={(notice) => {
+              setMessage(notice);
+              dialog.current?.close();
+              setAdding(false);
+            }}
+          />
         </dialog>
       )}
     </div>

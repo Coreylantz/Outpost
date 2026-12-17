@@ -110,3 +110,35 @@ it("Given a failed initial load, When I save a new job, Then earlier jobs also r
   await user.click(screen.getByRole("button", { name: "Save job" }));
   expect(await screen.findByRole("button", { name: earlier.title })).toBeTruthy();
 });
+
+it("Given an overdue follow-up, When I clear the date and save, Then it leaves the due list", async () => {
+  const prior = { ...posting, notes: "Call Sam", followUp: "2020-01-01" };
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json([prior]))
+    .mockResolvedValueOnce(Response.json({ ...prior, followUp: null }));
+  vi.stubGlobal("fetch", fetcher);
+  const user = setup();
+  await user.click(await screen.findByRole("button", { name: "Review notes for Developer" }));
+  expect(screen.getByDisplayValue(prior.notes)).toBeTruthy();
+  await user.clear(screen.getByLabelText("Follow-up date"));
+  await user.click(screen.getByRole("button", { name: "Save changes" }));
+  expect(screen.queryByRole("region", { name: "Due follow-ups" })).toBeNull();
+  expect(fetcher).toHaveBeenLastCalledWith(
+    jobsPath + "/" + posting.id,
+    expect.objectContaining({ method: "PATCH", body: JSON.stringify({ followUp: null }) }),
+  );
+});
+it("Given a move fails, When the server rejects it, Then the card stays in its original stage", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(Response.json([posting]))
+      .mockRejectedValueOnce(Error("Disconnected")),
+  );
+  const user = setup();
+  await user.selectOptions(await screen.findByLabelText("Move Developer"), "Applied");
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(screen.getByDisplayValue("Saved")).toBeTruthy();
+});

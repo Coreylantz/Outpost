@@ -4,6 +4,14 @@ import { connect, eq, jobs } from "../../packages/database/index";
 import { jobsPath } from "../../packages/contracts/index";
 import { randomUUID } from "node:crypto";
 
+async function removeJob(url: string) {
+  const db = connect(process.env.TEST_DATABASE_URL);
+  await db
+    .delete(jobs)
+    .where(eq(jobs.url, url))
+    .finally(() => db.$client.end());
+}
+
 const narrowScreen = { width: 320, height: 720 };
 
 test("Given a blocked import, When I save manually and reopen it, Then equivalent links keep a single posting", async ({
@@ -43,11 +51,7 @@ test("Given a blocked import, When I save manually and reopen it, Then equivalen
     await expect(page.getByText("Job already saved.")).toBeVisible();
     await expect(saved).toBeVisible();
   } finally {
-    const db = connect(process.env.TEST_DATABASE_URL);
-    await db
-      .delete(jobs)
-      .where(eq(jobs.url, url))
-      .finally(() => db.$client.end());
+    await removeJob(url);
   }
 });
 
@@ -57,7 +61,7 @@ test("Given a narrow screen, When I open the save dialog, Then it reflows and pa
   await page.setViewportSize(narrowScreen);
   await page.goto("/");
   const axe = new AxeBuilder({ page });
-  await expect(page.getByRole("heading", { name: "Saved jobs" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Job tracker" })).toBeVisible();
   expect((await axe.analyze()).violations).toEqual([]);
   await page.getByRole("button", { name: "Dark mode" }).click();
   expect((await axe.analyze()).violations).toEqual([]);
@@ -114,4 +118,117 @@ test("Given the installable app, When Chromium loads the manifest, Then standalo
     start_url: "/",
     sizes: expect.arrayContaining(["192x192", "512x512"]),
   });
+});
+
+const tracking = test.extend<{ title: string }>({
+  title: async ({ request }, use) => {
+    const id = randomUUID();
+    const title = `Engineer ${id}`;
+    const url = `https://example.invalid/jobs/${id}`;
+    const response = await request.post(jobsPath, {
+      data: { title, url, company: "Vanilla Studio", description: "Build accessible dashboards" },
+    });
+    await expect(response).toBeOK();
+    try {
+      await use(title);
+    } finally {
+      await removeJob(url);
+    }
+  },
+});
+
+tracking(
+  "Given a job, When I record an application, Then its follow-up opens the saved notes and history after reload",
+  async ({ page, title }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: title, exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    const resume = "Design systems v2";
+    const notes = "Send a portfolio update";
+    const dueDate = "2020-01-01";
+    await dialog
+      .getByRole("combobox", { name: "Stage", exact: true })
+      .selectOption({ label: "Applied" });
+    await dialog.getByLabel("Resume version").fill(resume);
+    await dialog.getByLabel("Notes").fill(notes);
+    await dialog.getByLabel("Follow-up date").fill(dueDate);
+    await dialog.getByRole("button", { name: "Save changes" }).click();
+    await expect(dialog).toBeHidden();
+    await page.reload();
+    await page
+      .getByRole("region", { name: "Due follow-ups" })
+      .getByRole("button", { name: title })
+      .click();
+    await expect(dialog.getByLabel("Notes")).toHaveValue(notes);
+    await expect(dialog.getByLabel("Follow-up date")).toHaveValue(dueDate);
+    await expect(dialog.getByLabel("Resume version")).toHaveValue(resume);
+    await expect(dialog.getByText(resume, { exact: false })).toBeVisible();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  },
+);
+
+tracking(
+  "Given a selected job, When I move and undo by keyboard, Then both views retain the filter and selection",
+  async ({ page, title }) => {
+    await page.goto("/");
+    const search = page.getByLabel("Search jobs");
+    const button = page.getByRole("button", { name: title, exact: true });
+    await search.fill(title);
+    await button.press("Enter");
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Board", exact: true }).click();
+    await expect(button).toHaveAttribute("aria-current", "true");
+    const move = page.getByLabel(`Move ${title}`);
+    await move.press("a");
+    const applied = page.getByRole("region", { name: "Applied", exact: true });
+    await expect(applied.getByRole("button", { name: title })).toBeFocused();
+    await expect(page.getByRole("status").filter({ hasText: "Applied" })).toBeVisible();
+    await page.getByRole("button", { name: "Undo" }).press("Enter");
+    await expect(
+      page.getByRole("region", { name: "Saved", exact: true }).getByRole("button", { name: title }),
+    ).toBeFocused();
+    const axe = new AxeBuilder({ page });
+    expect((await axe.analyze()).violations).toEqual([]);
+    await page.getByRole("button", { name: "Dark mode" }).click();
+    expect((await axe.analyze()).violations).toEqual([]);
+    await page.getByRole("button", { name: "List", exact: true }).click();
+    await expect(search).toHaveValue(title);
+    await expect(button).toHaveAttribute("aria-current", "true");
+    await expect(move).toHaveValue("Saved");
+  },
+);
+
+tracking(
+  "Given a card, When I drag it to Applied and fit the board, Then it stays in its new lane after reset",
+  async ({ page, title }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Board", exact: true }).click();
+    const board = page.getByRole("region", { name: "Application board" });
+    const applied = board.getByRole("region", { name: "Applied", exact: true });
+    await board.getByRole("article").filter({ hasText: title }).dragTo(applied);
+    await expect(applied.getByRole("button", { name: title })).toBeFocused();
+    const controls = page.getByRole("group", { name: "Board controls" });
+    const scrollLeft = () => board.evaluate((element) => element.scrollLeft);
+    const initialOffset = await scrollLeft();
+    await controls.getByRole("button", { name: "Pan right" }).click();
+    await expect.poll(scrollLeft).toBeGreaterThan(initialOffset);
+    await controls.getByRole("button", { name: "Fit" }).click();
+    await expect(board.getByRole("region", { name: "Withdrawn" })).toBeInViewport();
+    await controls.getByRole("button", { name: "Reset" }).click();
+    await expect(applied.getByRole("button", { name: title })).toBeInViewport();
+  },
+);
+
+test("Given no theme preference, When the system changes, Then the app follows it until I choose a theme", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  const mode = page.getByRole("button", { name: "Dark mode" });
+  await expect(mode).toHaveAttribute("aria-pressed", "true");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(mode).toHaveAttribute("aria-pressed", "false");
+  await mode.click();
+  await page.reload();
+  await expect(mode).toHaveAttribute("aria-pressed", "true");
 });

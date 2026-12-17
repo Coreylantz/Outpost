@@ -22,8 +22,8 @@ export default defineConfig({
         description: "Save and revisit job postings.",
         display: "standalone",
         start_url: "/",
-        theme_color: "#154f42",
-        background_color: "#faf9f6",
+        theme_color: "#20204c",
+        background_color: "#fff8e8",
         icons: [
           { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "/icon-512.png", sizes: "512x512", type: "image/png" },

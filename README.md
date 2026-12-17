@@ -2,6 +2,10 @@
 
 A local job search PWA. Save a posting from its public URL, then open the saved copy even if the original disappears. Pages with JobPosting JSON-LD can import automatically. Redirects, blocked pages and unsupported formats prompt for manual details.
 
+Open a job title to edit its stage, resume version label, notes and follow-up date. Due follow-ups appear on the local calendar day. Each stage change records the current resume label. Resume file uploads are planned separately.
+
+Search by title or company and switch between List and Board. Drag a card to a stage or use its stage menu by keyboard or touch. Undo reverses the last move and keeps both changes in the history. The board has labelled pan, zoom, fit and reset controls.
+
 The app has no authentication. Keep it on loopback. The offline shell lets you retry a connection. Saved jobs require the local API.
 
 [Agent guide](AGENTS.md) · [Decisions](docs/decisions.md) · [Backlog](docs/features/README.md) · [Ideas](docs/ideas.md) · [AI evaluations](docs/evals.md)
@@ -34,7 +38,7 @@ Use the example credentials only for local development. Keep DATABASE_URL server
 
 ## Run locally
 
-Run `pnpm dev:api` and `pnpm dev:web` in separate terminals. Open [Saved jobs](http://127.0.0.1:5173). To try installation or offline behaviour, replace the web dev server with `pnpm build` followed by `pnpm --filter @job-hunter/web preview` and open [the built app](http://127.0.0.1:4173).
+Run `pnpm dev:api` and `pnpm dev:web` in separate terminals. Open [Job tracker](http://127.0.0.1:5173). To try installation or offline behaviour, replace the web dev server with `pnpm build` followed by `pnpm --filter @job-hunter/web preview` and open [the built app](http://127.0.0.1:4173).
 
 Optional `pnpm db:seed` inserts two fictional examples into the Compose development database. Repeating it preserves existing rows. To generate a migration after editing the schema, run `pnpm --filter @job-hunter/database exec drizzle-kit generate --dialect postgresql --schema ./schema.ts`, review the SQL and commit the migration.
 
