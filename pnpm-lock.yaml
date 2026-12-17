@@ -313,6 +313,9 @@ importers:
 
   packages/database:
     dependencies:
+      '@job-hunter/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@types/pg@8.23.1)(pg@8.23.1)

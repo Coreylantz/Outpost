@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { jobInput, normalizeUrl } from "./index";
+import { jobInput, normalizeUrl, trackingUpdate } from "./index";
 
 it("ignores tracking parameters while preserving job identifiers", () => {
   expect(normalizeUrl("https://EXAMPLE.org/jobs?utm_source=email&id=abc")).toBe(
@@ -31,4 +31,12 @@ it("rejects oversized URLs after percent encoding", () => {
   expect(jobInput.safeParse({ url: "https://example.org/" + "é".repeat(characters) }).success).toBe(
     false,
   );
+});
+
+it("requires valid tracking changes and rejects empty edits", () => {
+  expect(trackingUpdate.safeParse({ stage: "Interview", followUp: "2026-01-01" }).success).toBe(
+    true,
+  );
+  for (const edit of [{}, { stage: "??" }, { followUp: "2026-02-30" }, { company: "x" }])
+    expect(trackingUpdate.safeParse(edit).success).toBe(false);
 });

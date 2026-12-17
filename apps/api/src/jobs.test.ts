@@ -8,12 +8,15 @@ import { createApp } from "./app";
 const databaseUrl = process.env.TEST_DATABASE_URL;
 const invalid = 400;
 const forbidden = 403;
+const notFound = 404;
 const unsupported = 415;
 const unprocessable = 422;
 const created = 201;
 const ok = 200;
 const url = "https://example.invalid/jobs/" + crypto.randomUUID();
 const importUrl = "https://example.org/jobs/" + crypto.randomUUID();
+const trackingUrl = "https://example.org/jobs/" + crypto.randomUUID();
+const concurrentUrl = "https://example.org/jobs/" + crypto.randomUUID();
 const fields = { title: "Developer", company: "Example", description: "Build apps" };
 
 vi.mock("node:https", () => ({
@@ -32,7 +35,9 @@ describe.runIf(databaseUrl)("job persistence", () => {
   const db = connect(databaseUrl);
   const api = request(createApp(db));
   afterAll(async () => {
-    await db.$client.query("DELETE FROM jobs WHERE url IN ($1,$2)", [url, importUrl]);
+    await db.$client.query("DELETE FROM jobs WHERE url = ANY($1::text[])", [
+      [url, importUrl, trackingUrl, concurrentUrl],
+    ]);
     await db.$client.end();
   });
 
@@ -54,6 +59,63 @@ describe.runIf(databaseUrl)("job persistence", () => {
       .send({ url: url + "?utm_source=feed" })
       .expect(ok, body);
     expect((await api.get(jobsPath).expect(ok)).body).toContainEqual(body);
+  });
+
+  it("records each stage change with the resume in use and preserves notes between moves", async () => {
+    const { body } = await api
+      .post(jobsPath)
+      .send({ url: trackingUrl, ...fields })
+      .expect(created);
+    const path = jobsPath + "/" + body.id;
+    const applied = { stage: "Applied", resumeVersion: "General v1" };
+    const details = { notes: "Ask about remote work", followUp: "2026-12-24" };
+    await api
+      .patch(path)
+      .send({ ...applied, ...details })
+      .expect(ok);
+    const resumeVersion = "Developer v2";
+    await api.patch(path).send({ stage: applied.stage, resumeVersion }).expect(ok);
+    const moved = await api.patch(path).send({ stage: "Interview" }).expect(ok);
+    const saved = job.parse(moved.body);
+    expect(saved).toMatchObject({
+      ...details,
+      stage: "Interview",
+      resumeVersion,
+      history: [
+        { stage: "Interview", resumeVersion, at: expect.any(String) },
+        { ...applied, at: expect.any(String) },
+      ],
+    });
+    expect((await api.get(jobsPath).expect(ok)).body).toContainEqual(saved);
+    await api.patch(path).send({ followUp: null }).expect(ok);
+    const cleared = await api.patch(path).send({ notes: "" }).expect(ok);
+    expect(cleared.body).toMatchObject({ followUp: null, notes: "", history: saved.history });
+  });
+
+  it("preserves both stage changes when two moves overlap", async () => {
+    const { body } = await api
+      .post(jobsPath)
+      .send({ url: concurrentUrl, ...fields })
+      .expect(created);
+    const path = jobsPath + "/" + body.id;
+    const moves = ["Applied", "Screening"];
+    await Promise.all(moves.map((stage) => api.patch(path).send({ stage }).expect(ok)));
+    const result = await api.patch(path).send({ notes: "Keep history" }).expect(ok);
+    const saved = job.parse(result.body);
+    expect(saved.history.map((event) => event.stage).sort()).toEqual(moves);
+    const [latest] = saved.history;
+    expect(saved.stage).toBe(latest?.stage);
+  });
+
+  it("rejects invalid tracking edits and distinguishes a missing job", async () => {
+    const path = jobsPath + "/" + crypto.randomUUID();
+    await api.patch(path).send({ stage: "INVALID" }).expect(invalid);
+    await api.patch(path).send({ history: [] }).expect(invalid);
+    await api
+      .patch(jobsPath + "/malformed")
+      .send({ notes: "test" })
+      .expect(invalid);
+    await api.patch(path).send({ stage: "Applied" }).expect(notFound);
   });
 
   it("rejects untrusted origins, form posts and invalid URLs", async () => {

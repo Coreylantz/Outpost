@@ -4,6 +4,7 @@
   "type": "module",
   "exports": "./index.ts",
   "dependencies": {
+    "@job-hunter/contracts": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "pg": "^8.23.1"
   },
