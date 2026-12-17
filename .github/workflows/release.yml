@@ -5,6 +5,20 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    env:
+      TEST_DATABASE_URL: postgresql://job_hunter:test@127.0.0.1:5432/job_hunter_test
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: job_hunter_test
+          POSTGRES_USER: job_hunter
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U job_hunter -d job_hunter_test"
+          --health-interval 2s --health-timeout 3s --health-retries 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -17,6 +31,14 @@ jobs:
       - run: pnpm format:check
       - run: pnpm lint
       - run: docker compose --env-file .env.example config --quiet
+      - run: pnpm typecheck
+      - run: pnpm db:migrate
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium --only-shell
+      - run: pnpm e2e
       - if: github.event_name == 'pull_request'
         run: pnpm exec commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }}
   release:
