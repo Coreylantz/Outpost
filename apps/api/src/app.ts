@@ -2,6 +2,7 @@ import express from "express";
 import {
   discoveryPath,
   discoveryQuery,
+  providers,
   integrationsPath,
   integrationUpdate,
   jobsPath,
@@ -89,16 +90,27 @@ export function createApp(db: ReturnType<typeof connect>) {
   app.post(discoveryPath, async (req, res) => {
     const input = discoveryQuery.safeParse(req.body);
     if (!input.success) return res.sendStatus(status.invalid);
-    if (!(await settings())[input.data.provider]) return res.sendStatus(status.forbidden);
-    const now = Date.now();
-    recentSearches = recentSearches.filter((time) => time > now - minuteMs);
-    if (recentSearches.length >= searchesPerMinute) return res.sendStatus(status.limited);
-    recentSearches.push(now);
-    try {
-      res.json(await searchProvider(input.data));
-    } catch {
-      res.sendStatus(status.gateway);
+
+    // FreeHire first. Check consent again before spending any JSearch credits.
+    let attempted = false;
+    let failed = false;
+    for (const provider of providers) {
+      if (!(await settings())[provider]) continue;
+      const now = Date.now();
+      recentSearches = recentSearches.filter((time) => time > now - minuteMs);
+      if (recentSearches.length >= searchesPerMinute) return res.sendStatus(status.limited);
+      recentSearches.push(now);
+      attempted = true;
+      try {
+        const matches = await searchProvider({ ...input.data, provider });
+        if (matches.length) return res.json(matches);
+      } catch {
+        failed = true;
+      }
     }
+    if (!attempted) return res.sendStatus(status.forbidden);
+    if (failed) return res.sendStatus(status.gateway);
+    return res.json([]);
   });
   app.patch(jobsPath + "/:id", async (req, res) => {
     const id = job.shape.id.safeParse(req.params.id);

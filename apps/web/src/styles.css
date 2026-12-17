@@ -403,7 +403,8 @@ main.wrap {
 }
 .settings-link {
   margin-inline-start: auto;
-  border: 0;
+  font-weight: 600;
+  text-underline-offset: 0.25em;
   padding: 0.45rem;
   font-size: 0.95rem;
 }
@@ -472,4 +473,19 @@ details .description {
 .manual:not([hidden]) {
   display: grid;
   gap: 1rem;
+}
+.settings {
+  max-width: 46rem;
+}
+.settings section {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  margin-block: 1.5rem;
+  padding: clamp(1rem, 4vw, 2rem);
+  overflow-wrap: anywhere;
+}
+.settings section > p {
+  margin-block: 0.75rem 1.25rem;
+  color: var(--muted);
 }

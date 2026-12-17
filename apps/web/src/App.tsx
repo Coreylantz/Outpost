@@ -1,4 +1,4 @@
-import { Integrations } from "./Integrations";
+import { Integrations, Search, settingsPath } from "./Integrations";
 import { Tracker } from "./Tracker";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -34,16 +34,8 @@ async function saveJob(input: JobInput) {
   return { saved: job.parse(data), isNew: response.status === created };
 }
 
-type Panel = "Integrations" | "Discover" | "Add job";
-function JobPanel({
-  panel,
-  openSettings,
-  onSave,
-}: {
-  panel: Panel;
-  openSettings: () => void;
-  onSave: (message: string) => void;
-}) {
+type Panel = "Discover" | "Add job";
+function JobPanel({ panel, onSave }: { panel: Panel; onSave: (message: string) => void }) {
   const cache = useQueryClient();
   const [manual, setManual] = useState(false);
   const [pasting, setPasting] = useState(false);
@@ -83,15 +75,7 @@ function JobPanel({
     });
   }
   if (panel !== "Add job")
-    return (
-      <Integrations
-        configure={panel === "Integrations"}
-        openSettings={openSettings}
-        save={submit}
-        saving={save.isPending}
-        failed={save.isError}
-      />
-    );
+    return <Search save={submit} saving={save.isPending} failed={save.isError} />;
   return (
     <form
       onSubmit={(event) => {
@@ -199,6 +183,10 @@ function JobPanel({
 }
 
 export function App() {
+  const isSettings = location.pathname === settingsPath;
+  useEffect(() => {
+    document.title = isSettings ? "Settings · Job Hunter" : "Job tracker · Job Hunter";
+  }, [isSettings]);
   const dialog = useRef<HTMLDialogElement>(null);
   const [panel, setPanel] = useState<Panel>();
   function close() {
@@ -211,7 +199,12 @@ export function App() {
   }
   const [message, setMessage] = useState("");
   const [offline, setOffline] = useState(!navigator.onLine);
-  const jobs = useQuery({ queryKey: jobsKey, queryFn: loadJobs, retry: false, enabled: !offline });
+  const jobs = useQuery({
+    queryKey: jobsKey,
+    queryFn: loadJobs,
+    retry: false,
+    enabled: !offline && !isSettings,
+  });
   useEffect(() => {
     function update() {
       setOffline(!navigator.onLine);
@@ -254,13 +247,9 @@ export function App() {
             <img src="/icon.svg" alt="" width="35" height="35" />
             Job Hunter
           </strong>
-          <button
-            className="settings-link"
-            disabled={offline}
-            onClick={() => launch("Integrations")}
-          >
-            Integrations
-          </button>
+          <a className="settings-link" href={isSettings ? "/" : settingsPath}>
+            {isSettings ? "Job tracker" : "Settings"}
+          </a>
           <button
             className="icon"
             aria-label="Dark mode"
@@ -291,37 +280,47 @@ export function App() {
           </button>
         </div>
       </header>
-      <main className="wrap">
-        <div className="row">
-          <h1>Job tracker</h1>
+      {isSettings ? (
+        <main className="wrap settings">
+          <h1>Settings</h1>
+          <section aria-labelledby="integration-title">
+            <h2 id="integration-title">Integrations</h2>
+            <Integrations />
+          </section>
+        </main>
+      ) : (
+        <main className="wrap">
           <div className="row">
-            <button disabled={offline} onClick={() => launch("Discover")}>
-              Discover
-            </button>
-            <button className="primary" onClick={() => launch("Add job")} disabled={offline}>
-              <span aria-hidden="true">＋</span>Add job
-            </button>
+            <h1>Job tracker</h1>
+            <div className="row">
+              <button disabled={offline} onClick={() => launch("Discover")}>
+                Discover
+              </button>
+              <button className="primary" onClick={() => launch("Add job")} disabled={offline}>
+                <span aria-hidden="true">＋</span>Add job
+              </button>
+            </div>
           </div>
-        </div>
-        <div role="status">{offline ? "You’re offline." : message}</div>
-        {offline || jobs.isError ? (
-          <div className="empty">
-            <p>{offline ? "Reconnect to load your saved jobs." : "Could not load your jobs."}</p>
-            <button
-              onClick={() => {
-                setOffline(!navigator.onLine);
-                if (navigator.onLine) void jobs.refetch();
-              }}
-            >
-              Retry
-            </button>
-          </div>
-        ) : jobs.isPending ? (
-          <p role="status">Loading jobs…</p>
-        ) : (
-          <Tracker jobs={jobs.data} clearNotice={() => setMessage("")} />
-        )}
-      </main>
+          <div role="status">{offline ? "You’re offline." : message}</div>
+          {offline || jobs.isError ? (
+            <div className="empty">
+              <p>{offline ? "Reconnect to load your saved jobs." : "Could not load your jobs."}</p>
+              <button
+                onClick={() => {
+                  setOffline(!navigator.onLine);
+                  if (navigator.onLine) void jobs.refetch();
+                }}
+              >
+                Retry
+              </button>
+            </div>
+          ) : jobs.isPending ? (
+            <p role="status">Loading jobs…</p>
+          ) : (
+            <Tracker jobs={jobs.data} clearNotice={() => setMessage("")} />
+          )}
+        </main>
+      )}
       {panel && (
         <dialog onCancel={close} ref={dialog} aria-labelledby="heading">
           <div className="row">
@@ -332,7 +331,6 @@ export function App() {
           </div>
           <JobPanel
             panel={panel}
-            openSettings={() => launch("Integrations")}
             onSave={(notice) => {
               setMessage(notice);
               close();

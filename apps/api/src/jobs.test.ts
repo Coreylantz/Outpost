@@ -135,10 +135,44 @@ describe.runIf(databaseUrl)("job persistence", () => {
     await api.post(jobsPath).send({ url: "file:///etc/hosts" }).expect(invalid);
   });
 
+  it("prefers FreeHire, falls back on empty or failed searches and skips disabled providers", async () => {
+    const query = { query: "Developer" };
+    const free = { ...fields, url, source: "FreeHire" };
+    const paid = { ...fields, url, source: "JSearch" };
+    const server = request(createApp(db));
+    const toggle = (name: string, enabled: boolean) =>
+      server.patch(integrationsPath).send({ name, enabled }).expect(ok);
+    vi.stubEnv("JSEARCH_API_KEY", "fixture");
+    try {
+      await toggle("FreeHire", true);
+      await toggle("JSearch", true);
+      await server
+        .post(discoveryPath)
+        .send({ ...query, provider: "JSearch" })
+        .expect(invalid);
+      search.mockResolvedValueOnce([free]);
+      await server.post(discoveryPath).send(query).expect(ok, [free]);
+      expect(search.mock.calls).toEqual([[{ ...query, provider: "FreeHire" }]]);
+      search.mockResolvedValueOnce([]).mockResolvedValueOnce([paid]);
+      await server.post(discoveryPath).send(query).expect(ok, [paid]);
+      search.mockRejectedValueOnce(Error("upstream")).mockResolvedValueOnce([paid]);
+      await server.post(discoveryPath).send(query).expect(ok, [paid]);
+      await toggle("FreeHire", false);
+      search.mockClear().mockResolvedValueOnce([paid]);
+      await server.post(discoveryPath).send(query).expect(ok, [paid]);
+      expect(search.mock.calls).toEqual([[{ ...query, provider: "JSearch" }]]);
+      vi.stubEnv("JSEARCH_API_KEY", "");
+      await server.post(discoveryPath).send(query).expect(forbidden);
+    } finally {
+      search.mockReset();
+      vi.unstubAllEnvs();
+      await db.$client.query("DELETE FROM integrations");
+    }
+  });
   it("persists opt-ins, denies disabled integrations and sanitizes upstream errors", async () => {
     const unavailable = 409;
     const gatewayError = 502;
-    const query = { provider: "FreeHire", query: "Developer" };
+    const query = { query: "Developer" };
     vi.stubEnv("JSEARCH_API_KEY", undefined);
     try {
       await api

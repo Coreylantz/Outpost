@@ -1,4 +1,4 @@
-import { posting, type DiscoveryQuery, type Posting } from "@job-hunter/contracts";
+import { posting, type DiscoveryQuery, type providers, type Posting } from "@job-hunter/contracts";
 
 // Bound one interactive search to a single page, including decoded response bytes.
 const pageSize = 20;
@@ -36,7 +36,8 @@ function jsearchLink(row: Record<string, unknown>) {
   );
 }
 
-export async function searchProvider({ provider, query }: DiscoveryQuery): Promise<Posting[]> {
+type ProviderSearch = DiscoveryQuery & { provider: (typeof providers)[number] };
+export async function searchProvider({ provider, query }: ProviderSearch): Promise<Posting[]> {
   const free = provider === "FreeHire";
   const url = new URL(
     free

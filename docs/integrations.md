@@ -1,6 +1,6 @@
 # Phase 4.5 · Posting imports and discovery
 
-The goal is to recover a useful, attributable vacancy even when a link fails. A search runs only after the owner chooses a provider and submits keywords. A preview never starts an application. There is no model dependency.
+The goal is to recover a useful, attributable vacancy even when a link fails. Manage sources under Settings → Integrations. Discover sends only the keywords. The server tries FreeHire first, then configured JSearch if FreeHire is disabled, fails or returns no matches. It checks consent before each call and stops at the first nonempty result set. Each upstream attempt counts toward the limit. A preview never starts an application. There is no model dependency.
 
 ## Delivery order
 
@@ -41,4 +41,4 @@ Automated CI uses fixtures. For a live check, use the isolated test database. Re
 
 Both live upstream requests returned 200 through the app’s FreeHire adapter. A subsequent disabled search returned 403. No positions were saved. This confirms retrieval from an index. It does not establish that either vacancy is still open or that a blocked Clio URL can be read directly. The separate LinkedIn example corresponds to the non-senior role and is excluded from the senior check.
 
-Before marking JSearch live verified, enable it using a configured key, submit a single approved search, check the result against the employer, inspect the browser response for secrets and turn it back off. Leave it disabled if the check fails.
+Before marking JSearch live verified, disable FreeHire temporarily and enable JSearch using a configured key, submit a single approved search, check the result against the employer, inspect the browser response for secrets and turn it back off. Leave it disabled if the check fails.

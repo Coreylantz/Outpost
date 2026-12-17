@@ -31,6 +31,7 @@ function setup() {
 }
 afterEach(() => {
   cleanup();
+  history.replaceState(null, "", "/");
   vi.unstubAllGlobals();
 });
 it("Given a saved job, When I open it, Then I see the original description and link", async () => {
@@ -38,7 +39,9 @@ it("Given a saved job, When I open it, Then I see the original description and l
   const user = setup();
   await user.click(await screen.findByRole("button", { name: /Developer/ }));
   expect(screen.getByText(posting.description)).toBeTruthy();
-  expect(screen.getByRole("link").getAttribute("href")).toBe(posting.url);
+  expect(screen.getByRole("link", { name: /Original posting/ }).getAttribute("href")).toBe(
+    posting.url,
+  );
 });
 it("Given a posting that cannot be imported, When I enter its details, Then the job appears in my list", async () => {
   const request = vi
@@ -145,14 +148,14 @@ it("Given a move fails, When the server rejects it, Then the card stays in its o
 
 const settings = { Direct: true, FreeHire: false, JSearch: false, jsearchConfigured: false };
 it("Given disabled providers, When I enable FreeHire, Then the server confirms the setting and JSearch remains unavailable", async () => {
+  history.replaceState(null, "", "/settings");
   const request = vi
     .fn()
-    .mockResolvedValueOnce(Response.json([]))
     .mockResolvedValueOnce(Response.json(settings))
     .mockResolvedValueOnce(Response.json({ ...settings, FreeHire: true }));
   vi.stubGlobal("fetch", request);
   const user = setup();
-  await user.click(screen.getByRole("button", { name: "Integrations" }));
+  expect(screen.getByRole("heading", { name: "Settings" })).toBeTruthy();
   await user.click(await screen.findByRole("switch", { name: "FreeHire" }));
   expect(await screen.findByRole("switch", { name: "FreeHire", checked: true })).toBeTruthy();
   expect(request).toHaveBeenLastCalledWith(
@@ -175,12 +178,12 @@ it("Given an enabled provider, When I preview a match, Then it is only stored af
   const request = vi
     .fn()
     .mockResolvedValueOnce(Response.json([]))
-    .mockResolvedValueOnce(Response.json({ ...settings, FreeHire: true }))
     .mockResolvedValueOnce(Response.json([result]))
     .mockResolvedValueOnce(Response.json({ ...posting, source: result.source }, { status: 201 }));
   vi.stubGlobal("fetch", request);
   const user = setup();
   await user.click(screen.getByRole("button", { name: "Discover" }));
+  expect(screen.queryByRole("combobox")).toBeNull();
   await user.type(await screen.findByLabelText("Keywords"), "frontend");
   await user.click(screen.getByRole("button", { name: "Search" }));
   await user.click(await screen.findByText(posting.title));
@@ -188,7 +191,7 @@ it("Given an enabled provider, When I preview a match, Then it is only stored af
     discoveryPath,
     expect.objectContaining({
       method: "POST",
-      body: JSON.stringify({ provider: "FreeHire", query: "frontend" }),
+      body: JSON.stringify({ query: "frontend" }),
     }),
   );
   await user.click(screen.getByRole("button", { name: "Save job" }));
@@ -242,4 +245,20 @@ it("Given a partially typed manual entry, When I cancel pasting, Then the draft 
   await user.click(screen.getByRole("button", { name: "Paste text" }));
   await user.click(screen.getByRole("button", { name: "Back" }));
   expect(screen.getByDisplayValue(posting.title)).toBeTruthy();
+});
+
+it("Given no search integrations, When I search, Then I can go directly to settings", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(Response.json([]))
+      .mockResolvedValueOnce(new Response(null, { status: 403 })),
+  );
+  const user = setup();
+  await user.click(screen.getByRole("button", { name: "Discover" }));
+  await user.type(screen.getByLabelText("Keywords"), "frontend");
+  await user.click(screen.getByRole("button", { name: "Search" }));
+  const notice = await screen.findByText(/Enable a search integration/);
+  expect(notice.querySelector("a")?.getAttribute("href")).toBe("/settings");
 });

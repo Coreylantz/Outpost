@@ -87,7 +87,7 @@ export const integrations = z.strictObject({
   JSearch: z.boolean(),
   jsearchConfigured: z.boolean(),
 });
-export const discoveryQuery = z.strictObject({ provider: z.enum(providers), query: label });
+export const discoveryQuery = z.strictObject({ query: label });
 export const results = posting.array();
 export type DiscoveryQuery = z.infer<typeof discoveryQuery>;
 export type Integrations = z.infer<typeof integrations>;

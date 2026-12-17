@@ -5,12 +5,11 @@ import {
   integrations,
   integrationsPath,
   integration,
-  providers,
   results,
   type Posting,
   type Integrations,
 } from "@job-hunter/contracts";
-import { useState } from "react";
+export const settingsPath = "/settings";
 
 const key = [integrationsPath];
 const jsonHeaders = { "Content-Type": "application/json" };
@@ -22,7 +21,7 @@ async function settings(init?: RequestInit) {
 const explanations = {
   Direct: "Fetch the public page when you save a link. You can always enter details manually.",
   FreeHire: "Search company career pages through FreeHire.",
-  JSearch: "Search aggregated listings through JSearch. Searches may use paid credits.",
+  JSearch: "Search when FreeHire is off, unavailable or finds no matches. May use paid credits.",
 };
 function Switches({ current }: { current: Integrations }) {
   const cache = useQueryClient();
@@ -81,6 +80,8 @@ async function discover(form: FormData) {
     headers: jsonHeaders,
     body: JSON.stringify(parsed.data),
   });
+  const disabled = 403;
+  if (response.status === disabled) return null;
   if (!response.ok) throw Error("Search unavailable.");
   return results.parse(await response.json());
 }
@@ -88,29 +89,10 @@ type SearchProps = {
   save: (posting: Posting) => void;
   saving: boolean;
   failed: boolean;
-  openSettings: () => void;
 };
-function Search({
-  current,
-  save,
-  saving,
-  failed,
-  openSettings,
-}: SearchProps & { current: Integrations }) {
+export function Search({ save, saving, failed }: SearchProps) {
   const search = useMutation({ mutationFn: discover, networkMode: "always" });
-  const enabled = providers.filter((name) => current[name]);
-  const [first] = enabled;
-  const [selected, setProvider] = useState(first);
-  const provider = selected && current[selected] ? selected : first;
-  if (!enabled.length)
-    return (
-      <>
-        <p>Turn on a search provider to discover jobs in Canada.</p>
-        <button className="primary" onClick={openSettings}>
-          Open integrations
-        </button>
-      </>
-    );
+  const [first] = search.data ?? [];
   return (
     <>
       <form
@@ -119,21 +101,6 @@ function Search({
           search.mutate(new FormData(event.currentTarget));
         }}
       >
-        <label>
-          Provider
-          <select
-            name="provider"
-            value={provider}
-            onChange={(e) => {
-              search.reset();
-              setProvider(enabled.find((name) => name === e.target.value));
-            }}
-          >
-            {enabled.map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </select>
-        </label>
         <label>
           Keywords
           <input
@@ -144,19 +111,27 @@ function Search({
           />
         </label>
         <p className="hint">
-          Only your keywords and the Canada filter go to {provider}. Leave out personal information.
+          Only your keywords and the Canada filter go to enabled services. Leave out personal
+          information.
         </p>
         <button disabled={search.isPending || saving} className="primary">
           {search.isPending ? "Searching…" : "Search"}
         </button>
       </form>
+      {search.data === null && (
+        <p role="status">
+          Enable a search integration in <a href={settingsPath}>Settings</a> to discover jobs.
+        </p>
+      )}
       {search.isError && (
-        <p role="alert">Search failed. Check the provider settings and keywords, then try again.</p>
+        <p role="alert">
+          Search failed. Check <a href={settingsPath}>Settings</a> or try again later.
+        </p>
       )}
       {search.data && (
         <p role="status">
-          {search.data.length
-            ? "Results from " + provider + " (" + search.data.length + ")"
+          {first
+            ? `Results from ${first.source} (${search.data.length})`
             : "No matches. Try different keywords."}
         </p>
       )}
@@ -183,7 +158,7 @@ function Search({
   );
 }
 
-export function Integrations({ configure, ...search }: SearchProps & { configure: boolean }) {
+export function Integrations() {
   const query = useQuery({
     queryKey: key,
     queryFn: ({ signal }) => settings({ signal }),
@@ -198,9 +173,5 @@ export function Integrations({ configure, ...search }: SearchProps & { configure
       </>
     );
   if (query.isPending) return <p role="status">Loading integrations…</p>;
-  return configure ? (
-    <Switches current={query.data} />
-  ) : (
-    <Search current={query.data} {...search} />
-  );
+  return <Switches current={query.data} />;
 }

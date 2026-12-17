@@ -36,7 +36,7 @@ test("Given a disabled provider, When I enable it and reload, Then I can review 
     source: provider,
   };
   await page.route("**" + discoveryPath, (route) => route.fulfill({ json: [posting] }));
-  const settings = page.getByRole("button", { name: "Integrations" });
+  const settings = page.getByRole("link", { name: "Settings" });
   const toggle = page.getByRole("switch", { name: provider });
   const dialog = page.getByRole("dialog");
   const axe = new AxeBuilder({ page });
@@ -54,17 +54,18 @@ test("Given a disabled provider, When I enable it and reload, Then I can review 
     await toggle.press("Space");
     expect((await saved).ok()).toBe(true);
     await expect(toggle).toBeChecked();
+    await expect(page).toHaveURL(/\/settings$/);
     await page.reload();
-    await settings.click();
     await expect(toggle).toBeChecked();
-    await page.keyboard.press("Escape");
+    await page.getByRole("link", { name: "Job tracker" }).click();
     await page.getByRole("button", { name: "Dark mode" }).click();
     await page.getByRole("button", { name: "Discover", exact: true }).click();
+    await expect(dialog.getByRole("combobox")).not.toBeAttached();
     await dialog.getByLabel("Keywords").fill(query);
     const search = page.waitForRequest("**" + discoveryPath);
     await dialog.getByRole("button", { name: "Search", exact: true }).click();
-    expect((await search).postDataJSON()).toEqual({ query, provider });
-    await dialog.getByText(posting.title).click();
+    expect((await search).postDataJSON()).toEqual({ query });
+    await dialog.getByText(posting.title, { exact: true }).click();
     await expect(dialog).toContainText(posting.description);
     expect((await axe.analyze()).violations).toEqual([]);
     async function stored() {

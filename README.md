@@ -12,9 +12,9 @@ The app has no authentication. Keep it on loopback. The offline shell lets you r
 
 ## Search integrations
 
-Open **Integrations** to control direct page downloads, FreeHire and JSearch independently. Direct import starts on. Search providers start off. Enable FreeHire, open **Discover**, and search for `Clio software developer in Toronto`. Expand a result to review it before saving. Search uses Canada as the country filter.
+Open **Settings → Integrations** to control direct page downloads, FreeHire and JSearch independently. Direct import starts on. Search providers start off. Enable FreeHire, open **Discover**, and search for `Clio software developer in Toronto`. Expand a result to review it before saving. Search uses Canada as the country filter. The server tries FreeHire first and uses enabled, configured JSearch only if FreeHire is off, fails or returns no results.
 
-JSearch is optional. Set `JSEARCH_API_KEY` in the server's ignored .env file with an OpenWeb Ninja key, restart the API and enable JSearch in Integrations. Queries can spend provider credits. See the [integration plan, security controls and live checks](docs/integrations.md).
+JSearch is optional. Set `JSEARCH_API_KEY` in the server's ignored .env file with an OpenWeb Ninja key, restart the API and enable JSearch under Settings → Integrations. Queries can spend provider credits. See the [integration plan, security controls and live checks](docs/integrations.md).
 
 ## Development
 

@@ -41,14 +41,12 @@ it("requires valid tracking changes and rejects empty edits", () => {
     expect(trackingUpdate.safeParse(edit).success).toBe(false);
 });
 
-it("keeps discovery bounded to known providers and explicit search terms", () => {
-  expect(
-    discoveryQuery.safeParse({ provider: "FreeHire", query: "frontend in Toronto" }).success,
-  ).toBe(true);
+it("accepts only search terms and rejects provider overrides", () => {
+  expect(discoveryQuery.safeParse({ query: "frontend in Toronto" }).success).toBe(true);
   for (const input of [
-    { provider: "Other", query: "jobs" },
-    { provider: "JSearch", query: "   " },
-    { provider: "FreeHire", query: "jobs", notes: "private" },
+    { provider: "FreeHire", query: "jobs" },
+    { query: "   " },
+    { query: "jobs", notes: "private" },
   ])
     expect(discoveryQuery.safeParse(input).success).toBe(false);
 });
