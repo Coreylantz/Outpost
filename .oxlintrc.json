@@ -1,0 +1,8 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "rules": {
+    "no-magic-numbers": "error",
+    "no-unused-expressions": "error",
+    "no-duplicate-case": "error"
+  }
+}
