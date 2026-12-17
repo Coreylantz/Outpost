@@ -1,6 +1,6 @@
 # Feature backlog
 
-Each ticket uses a stable ID, title, status, one user outcome and two acceptance checks. Move from Backlog to Ready, In progress and Done as work advances. Keep rationale in the [decision log](../decisions.md).
+Each ticket uses a stable ID, title, status, one user outcome and two acceptance checks. Move from Backlog to Ready, In progress, In review and Done as work advances. Keep rationale in the [decision log](../decisions.md).
 
 - [JH-01 · Save a posting](JH-01-save-a-posting.md)
 - [JH-02 · Track applications](JH-02-track-applications.md)

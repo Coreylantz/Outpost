@@ -1,6 +1,8 @@
 # Job Hunter
 
-A planned single-owner job search PWA. This repository currently contains project conventions, tickets and developer tooling. There is no runnable application yet.
+A local job search PWA. Save a posting from its public URL, then open the saved copy even if the original disappears. Pages with JobPosting JSON-LD can import automatically. Redirects, blocked pages and unsupported formats prompt for manual details.
+
+The app has no authentication. Keep it on loopback. The offline shell lets you retry a connection. Saved jobs require the local API.
 
 [Agent guide](AGENTS.md) · [Decisions](docs/decisions.md) · [Backlog](docs/features/README.md) · [Ideas](docs/ideas.md) · [AI evaluations](docs/evals.md)
 
@@ -16,7 +18,7 @@ pnpm lint
 
 Hook setup is local to each clone. lint-staged formats supported files with Oxfmt and runs Oxlint on staged JS/TS. The pre-commit hook uses [Ponytail](https://github.com/starquant/ponytail-skill/tree/14a0d79548d4de8fc2de95c1b94bb0de63a739d3/skills/ponytail) for a read-only Codex review of staged source, styles, SQL and shell changes. The CLI receives the patch and skill, ignores user config and may send them to a hosted model, consuming tokens. Keep sensitive content out of patches. Review findings or CLI errors block the commit. Documentation alone skips model review.
 
-commitlint checks Conventional Commits locally and on pull requests. On GitHub, pushes to main that pass lint trigger semantic-release. Use fix for patches, feat for minor changes and a breaking change marker for major changes. One tag and GitHub release cover the workspace. No npm publication. Add test jobs before shipping application code.
+commitlint checks Conventional Commits locally and on pull requests. On GitHub, pushes to main that pass lint trigger semantic-release. Use fix for patches, feat for minor changes and a breaking change marker for major changes. One tag and GitHub release cover the workspace. No npm publication.
 
 ## Local database
 
@@ -25,14 +27,39 @@ Docker Compose runs PostgreSQL 17 only. Keep the app and Drizzle tooling on the 
 ```sh
 cp -n .env.example .env
 docker compose up -d --wait
+pnpm db:migrate
 ```
 
 Use the example credentials only for local development. Keep DATABASE_URL server-side. The database listens on 127.0.0.1:5432. Run `docker compose down` to stop it and keep the data in the named volume.
 
-## Developer workflow
+## Run locally
 
-- Use pnpm format to apply formatting. Run pnpm format:check and pnpm lint to reproduce CI checks. Dependabot is configured for weekly package and GitHub Actions updates.
-- With the first database change, commit generated SQL migrations, test them against an empty PostgreSQL database and add a repeatable fictional seed dataset. Use a separate disposable test database.
-- With the first app slice, require strict type checks, Vitest integration tests and Playwright with axe in CI. Check keyboard operation and VoiceOver manually.
+Run `pnpm dev:api` and `pnpm dev:web` in separate terminals. Open [Saved jobs](http://127.0.0.1:5173). To try installation or offline behaviour, replace the web dev server with `pnpm build` followed by `pnpm --filter @job-hunter/web preview` and open [the built app](http://127.0.0.1:4173).
+
+Optional `pnpm db:seed` inserts two fictional examples into the Compose development database. Repeating it preserves existing rows. To generate a migration after editing the schema, run `pnpm --filter @job-hunter/database exec drizzle-kit generate --dialect postgresql --schema ./schema.ts`, review the SQL and commit the migration.
+
+## Verify changes
+
+Create the isolated database once per local volume. Migrate it again whenever the schema changes. The following command reads the test connection from .env in a subshell.
+
+```sh
+docker compose exec -T db createdb -U job_hunter job_hunter_test
+( . ./.env && DATABASE_URL="$TEST_DATABASE_URL" pnpm db:migrate )
+pnpm exec playwright install chromium
+```
+
+Stop local servers on ports 3001 and 4173 before Playwright starts its own. Tests use fictional data.
+
+```sh
+pnpm format:check
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm e2e
+```
+
+Run `pnpm format` to apply formatting. CI runs these checks on a clean PostgreSQL service. Dependabot checks packages and GitHub Actions weekly. Supplement axe checks with keyboard, zoom and VoiceOver testing.
+
 - Track a mobile performance baseline on the dashboard. Target LCP ≤ 2.5 s, INP ≤ 200 ms and CLS ≤ 0.1. Use Lighthouse CI for lab regressions and measure interactions separately.
 - Connect SonarQube when a server and coverage reports are available. Gate new code on maintainability, duplication and coverage.
