@@ -7,19 +7,32 @@
     "format:check": "oxfmt --check .",
     "lint": "oxlint --deny-warnings .",
     "hooks:install": "git config --local core.hooksPath .githooks",
-    "release": "semantic-release"
+    "release": "semantic-release",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "build": "pnpm --filter @job-hunter/web build",
+    "dev:web": "pnpm --filter @job-hunter/web dev",
+    "dev:api": "tsx --env-file-if-exists=.env apps/api/src/server.ts",
+    "db:migrate": "tsx --env-file-if-exists=.env packages/database/migrate.ts"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
+    "@playwright/test": "^1.66.0",
     "@semantic-release/commit-analyzer": "^14.0.0",
     "@semantic-release/github": "^13.0.0",
     "@semantic-release/release-notes-generator": "^15.0.1",
+    "@types/node": "^26.6.12",
     "conventional-changelog-conventionalcommits": "^10.4.1",
     "lint-staged": "^17.7.0",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
-    "semantic-release": "^26.0.2"
+    "semantic-release": "^26.0.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   },
   "commitlint": {
     "extends": [
