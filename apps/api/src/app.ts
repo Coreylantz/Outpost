@@ -1,8 +1,10 @@
-import { employerLink } from "./employer";
+import { employerLink, companyName } from "./employer";
 import { normalize } from "./normalize";
 import express from "express";
 import {
   discoveryPath,
+  exclusionsPath,
+  exclusionUpdate,
   lookupPath,
   employerQuery,
   maxLabelLength,
@@ -16,7 +18,14 @@ import {
   manualEntryCode,
   trackingUpdate,
 } from "@job-hunter/contracts";
-import { integrationSettings, jobs, desc, eq, type connect } from "@job-hunter/database";
+import {
+  excludedCompanies,
+  integrationSettings,
+  jobs,
+  desc,
+  eq,
+  type connect,
+} from "@job-hunter/database";
 import { importPosting } from "./import";
 
 import { searchProvider } from "./providers";
@@ -69,6 +78,14 @@ export function createApp(db: ReturnType<typeof connect>) {
   app.get(integrationsPath, async (_req, res) => {
     res.json(await settings());
   });
+  async function listExclusions() {
+    const rows = await db
+      .select({ company: excludedCompanies.company })
+      .from(excludedCompanies)
+      .orderBy(excludedCompanies.key);
+    return rows.map((row) => row.company);
+  }
+  app.get(exclusionsPath, async (_req, res) => res.json(await listExclusions()));
   app.use(
     [jobsPath, integrationsPath, discoveryPath],
     express.json({ limit: "512kb" }),
@@ -77,6 +94,15 @@ export function createApp(db: ReturnType<typeof connect>) {
       next();
     },
   );
+  app.patch(exclusionsPath, async (req, res) => {
+    const input = exclusionUpdate.safeParse(req.body);
+    if (!input.success) return res.sendStatus(status.invalid);
+    const { company, excluded } = input.data;
+    const key = companyName(company);
+    if (excluded) await db.insert(excludedCompanies).values({ key, company }).onConflictDoNothing();
+    else await db.delete(excludedCompanies).where(eq(excludedCompanies.key, key));
+    return res.json(await listExclusions());
+  });
   app.patch(integrationsPath, async (req, res) => {
     const parsed = integrationUpdate.safeParse(req.body);
     if (!parsed.success) return res.sendStatus(status.invalid);
@@ -104,6 +130,11 @@ export function createApp(db: ReturnType<typeof connect>) {
     const input = employerQuery.safeParse(req.body);
     if (!input.success) return res.sendStatus(status.invalid);
     if (!(await settings()).FreeHire) return res.sendStatus(status.forbidden);
+    const [blocked] = await db
+      .select()
+      .from(excludedCompanies)
+      .where(eq(excludedCompanies.key, companyName(input.data.company)));
+    if (blocked) return res.json(null);
     if (!reserveSearch()) return res.sendStatus(status.limited);
     const fullQuery = input.data.company + " " + input.data.title;
     const query = fullQuery.length <= maxLabelLength ? fullQuery : input.data.company;
@@ -119,6 +150,8 @@ export function createApp(db: ReturnType<typeof connect>) {
     if (!input.success) return res.sendStatus(status.invalid);
 
     // FreeHire first. Check consent again before spending any JSearch credits.
+    const keys = await db.select({ key: excludedCompanies.key }).from(excludedCompanies);
+    const excluded = new Set(keys.map((row) => row.key));
     let attempted = false;
     let failed = false;
     for (const provider of providers) {
@@ -127,7 +160,8 @@ export function createApp(db: ReturnType<typeof connect>) {
       attempted = true;
       try {
         const matches = await searchProvider({ ...input.data, provider });
-        if (matches.length) return res.json(matches);
+        if (matches.length)
+          return res.json(matches.filter((item) => !excluded.has(companyName(item.company))));
       } catch {
         failed = true;
       }

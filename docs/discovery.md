@@ -25,3 +25,17 @@ Use the existing Node backend. Propose 08:00 Toronto time, optionally 16:00 too.
 Use FreeHire's [source filters](https://freehire.me/openapi.yaml) for ATS and company origins plus explicit role and seniority preferences. Check location locally. Send only approved filters. Never send resumes or pasted text. Skip unrecognized sources. No employer-by-employer crawl. Filter and deduplicate before any verification requests. A known ATS identifier yields a candidate URL, not proof that the role is still available.
 
 Validate HTTPS destinations using the existing bounded public-address checks. Require an approved employer domain or known ATS board, the correct employer and a specific matching posting. Check each redirect before requesting it. Reject ambiguous or unverifiable destinations. Recheck on open and fail closed. A third-party site can change after verification, so local reading is the only guaranteed way to avoid external redirects.
+
+## Company exclusions · Implemented
+
+`GET /api/discover/exclusions` lists excluded companies. Send `PATCH /api/discover/exclusions` with JSON `{"company":"Example Studio","excluded":true}` to exclude or change the flag to `false` to restore. Both operations are idempotent. Apply this same local filter to future scheduled runs before matching or verification. Never send the exclusion list to a provider. Parent companies, subsidiaries and aliases need separate entries.
+
+## Availability · Proposed
+
+Track availability independently from application stage and review state. Keep the last check time and evidence. For new recommendations, prefer a verified accepting posting on an approved employer or ATS site. A successful HTTP response alone cannot establish whether applications are open.
+
+- **Open** means the specific vacancy is accepting applications.
+- **Closed** means the employer explicitly ended applications or the authoritative deadline passed. Suppress new recommendations but retain the record, dismissal and application history.
+- **Unknown** includes a missing search result, broken link, access challenge or timeout. Withhold the unverified link and retry later. Never infer a rejection or reset first seen.
+
+Limit checks to eligible matches after exclusions and deduplication, then recheck on open. Do not poll historical applications.

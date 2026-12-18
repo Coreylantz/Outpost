@@ -3,6 +3,7 @@ import request from "supertest";
 import { afterAll, expect, it, describe, vi } from "vitest";
 import {
   discoveryPath,
+  exclusionsPath,
   lookupPath,
   integrationsPath,
   job,
@@ -275,6 +276,49 @@ describe.runIf(databaseUrl)("job persistence", () => {
     } finally {
       search.mockReset();
       await db.$client.query("DELETE FROM integrations");
+    }
+  });
+
+  it("persists company exclusions across providers and leaves manual imports available", async () => {
+    const company = "Example Studio";
+    const blocked = { ...fields, company: "EXAMPLE  Studio, Inc.", url };
+    const other = { ...fields, company: "Example Studio Labs", url: trackingUrl };
+    const manualUrl = url + "/manual";
+    vi.stubEnv("JSEARCH_API_KEY", "fixture");
+    try {
+      await api.patch(exclusionsPath).send({ company: "  ", excluded: true }).expect(invalid);
+      await api.patch(exclusionsPath).send({ company, excluded: true }).expect(ok, [company]);
+      const server = request(createApp(db));
+      await server
+        .patch(exclusionsPath)
+        .send({ company: blocked.company, excluded: true })
+        .expect(ok, [company]);
+      await server.get(exclusionsPath).expect(ok, [company]);
+      await server.patch(integrationsPath).send({ name: "FreeHire", enabled: true }).expect(ok);
+      await server.post(lookupPath).send({ company, title: fields.title }).expect(ok, "null");
+      expect(search).not.toHaveBeenCalled();
+      search.mockResolvedValue([blocked, other]);
+      const query = { query: "Developer" };
+      await server.post(discoveryPath).send(query).expect(ok, [other]);
+      expect(search).toHaveBeenCalledWith({ ...query, provider: "FreeHire" });
+      await server.patch(integrationsPath).send({ name: "FreeHire", enabled: false }).expect(ok);
+      await server.patch(integrationsPath).send({ name: "JSearch", enabled: true }).expect(ok);
+      await server.post(discoveryPath).send(query).expect(ok, [other]);
+      await server
+        .post(jobsPath)
+        .send({ ...blocked, url: manualUrl })
+        .expect(created);
+      await server
+        .patch(exclusionsPath)
+        .send({ company: blocked.company, excluded: false })
+        .expect(ok, []);
+      await server.post(discoveryPath).send(query).expect(ok, [blocked, other]);
+    } finally {
+      vi.unstubAllEnvs();
+      search.mockReset();
+      await db.$client.query("DELETE FROM integrations");
+      await db.$client.query("DELETE FROM jobs WHERE url=$1", [manualUrl]);
+      await api.patch(exclusionsPath).send({ company, excluded: false });
     }
   });
 });

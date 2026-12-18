@@ -118,3 +118,6 @@ export function intermediary(url: string) {
     hostname,
   );
 }
+
+export const exclusionsPath = discoveryPath + "/exclusions";
+export const exclusionUpdate = z.strictObject({ company: label, excluded: z.boolean() });

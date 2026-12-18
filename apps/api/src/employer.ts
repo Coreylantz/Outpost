@@ -1,8 +1,10 @@
 import { intermediary, type EmployerQuery, type Posting } from "@job-hunter/contracts";
 
-function companyName(name: string) {
+export function companyName(name: string) {
   return name
+    .trim()
     .toLowerCase()
+    .replace(/\s+/g, " ")
     .replace(/,?\s+(inc|llc|ltd|corp|corporation)\.?$/, "")
     .trim();
 }

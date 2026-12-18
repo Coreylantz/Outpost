@@ -19,3 +19,4 @@ Each ticket uses a stable ID, title, status, one user outcome and two acceptance
 - [JH-15 · Search job providers](JH-15-providers.md)
 - [JH-16 · Remember postings](JH-16-posting-identity.md)
 - [JH-17 · Open trusted postings](JH-17-employer-links.md)
+- [JH-18 · Exclude companies](JH-18-company-exclusions.md)

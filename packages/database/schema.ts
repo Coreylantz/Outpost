@@ -21,3 +21,8 @@ export const integrationSettings = pgTable("integrations", {
   name: text().primaryKey(),
   enabled: boolean().notNull(),
 });
+
+export const excludedCompanies = pgTable("excluded_companies", {
+  key: text().primaryKey(),
+  company: text().notNull(),
+});
