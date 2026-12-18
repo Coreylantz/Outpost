@@ -1,6 +1,6 @@
 # Feature backlog
 
-Use the [discovery plan](../discovery.md) for delivery order and the [decision log](../decisions.md) for rationale. Tickets below are ordered by ID.
+Use the [discovery plan](../discovery.md) and [employer plan](../employers.md) for delivery order and the [decision log](../decisions.md) for rationale. Tickets below are ordered by ID.
 
 - [JH-01 · Save a posting](JH-01-save-a-posting.md)
 - [JH-02 · Track applications](JH-02-track-applications.md)
@@ -24,3 +24,7 @@ Use the [discovery plan](../discovery.md) for delivery order and the [decision l
 - [JH-20 · Save discovery preferences](JH-20-preferences.md)
 - [JH-21 · Check availability](JH-21-availability.md)
 - [JH-22 · Schedule discovery](JH-22-schedule.md)
+- [JH-23 · Link employers and industries](JH-23-employers.md)
+- [JH-24 · Enrich employer profiles](JH-24-employer-enrichment.md)
+- [JH-25 · Set employer and industry preferences](JH-25-employer-preferences.md)
+- [JH-26 · Review employers in discovery](JH-26-employer-discovery.md)

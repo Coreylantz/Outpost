@@ -1,0 +1,28 @@
+# Employer service V1 · Planned
+
+I want to see who is hiring, prioritize employers I like and avoid employers or broad industries I block.
+
+## Agent handoff
+
+Implement JH-23 through JH-26 in order. Follow [AGENTS.md](../AGENTS.md), the [decision log](decisions.md) and each ticket below. Start by checking [integration capabilities](integrations.md) against available structured provider fields and fixtures. Record which fields have reliable identity evidence, source links and usable logos. The existing job mapping supplies a company name alone for employer identity. Report gaps and continue independent work. Never invent missing provider support.
+
+1. [JH-23 · Link employers and industries](features/JH-23-employers.md)
+2. [JH-24 · Enrich employer profiles](features/JH-24-employer-enrichment.md)
+3. [JH-25 · Set employer and industry preferences](features/JH-25-employer-preferences.md)
+4. [JH-26 · Review employers in discovery](features/JH-26-employer-discovery.md)
+
+```mermaid
+flowchart LR
+    D[Discovery] -->|Search jobs| P[Enabled free providers]
+    D -->|Resolve locally and check preferences| E[Employer service]
+    E -->|Enrich on request| P
+    E --> A[(Employers)]
+    A <-->|Employer industries| I[(Industries)]
+    D --> O[(Opportunities)]
+    O -->|Optional employer ID| A
+    O -->|Optional job ID| J[(Tracked jobs)]
+```
+
+Keep the service inside the Node API. Share validated contracts with the web app and MCP. Use three new tables and the existing opportunity-to-job link. Keep industries broad and flat. A Defence block applies to known classifications. It cannot establish whether a software firm has defence contracts. Leave unknowns visible for personal research.
+
+Use fixtures and prove each test fails for the intended reason before implementing. Run the repository checks in AGENTS.md, including migration and browser coverage where relevant. Update tickets with verified results and outstanding checks. Record consequential decisions separately. No website crawling, AI, scheduled enrichment or new infrastructure.
