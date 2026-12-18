@@ -1,6 +1,6 @@
-# JH-06 · Discover jobs · Backlog
+# JH-06 · Review new opportunities · Ready
 
-I can collect opportunities from multiple sources in one inbox.
+I can review relevant jobs in an inbox without running a search.
 
-- [ ] On-demand and scheduled searches deduplicate results across approved job feeds.
-- [ ] I can import LinkedIn and other job alerts from a selected label or file and disconnect a source.
+- [ ] Settings lets me approve roles, seniority, locations, work modes and exclusions, choose once or twice daily, and pause discovery. I can see when it last succeeded.
+- [ ] Opening a match marks it reviewed. I can save it to the tracker or dismiss it. A subsequent run never resets that decision or repeats it as new.

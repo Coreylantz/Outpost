@@ -1,5 +1,7 @@
 # Phase 4.5 · Posting imports and discovery
 
+> The [scheduled discovery plan](discovery.md) supersedes the manual search and paid fallback roadmap below. This page records the existing implementation.
+
 The goal is to recover a useful, attributable vacancy even when a link fails. Manage sources under Settings → Integrations. Discover sends only the keywords. The server tries FreeHire first, then configured JSearch if FreeHire is disabled, fails or returns no matches. It checks consent before each call and stops at the first nonempty result set. Each upstream attempt counts toward the limit. A preview never starts an application. There is no model dependency.
 
 ## Delivery order
@@ -10,7 +12,7 @@ The goal is to recover a useful, attributable vacancy even when a link fails. Ma
 | 2    | Essential | [Import](features/JH-14-import.md) tries structured data, follows validated redirects and reads clearly marked HTML. Paste supports editable local recovery. | Implemented                |
 | 3    | Essential | [Provider search](features/JH-15-providers.md) starts with FreeHire. Show source, preserve snapshots and deduplicate normalized URLs.                        | Live verified              |
 | 4    | High      | [Discovery](features/JH-06-discover-jobs.md) lets the owner search in Canada, inspect results and explicitly save one.                                       | On-demand flow implemented |
-| 5    | High      | Connect JSearch using an OpenWeb Ninja key. Verify its field mapping and direct links with fixtures, then perform one authorized live search.                | Live check pending key     |
+| 5    | High      | Connect JSearch using an OpenWeb Ninja key. Verify its field mapping and direct links with fixtures, then perform one authorized live search.                | Retired from roadmap       |
 | 6    | Essential | Run the release checks below, including both named vacancies.                                                                                                | FreeHire retrieval passed  |
 
 The later discovery phase covers scheduling and mailbox imports. Keep the browser extension in [ideas](ideas.md). Local AI, oMLX and extra providers are outside this phase.

@@ -1,9 +1,6 @@
-# JH-15 · Search job providers · In progress
+# JH-15 · Discover from free sources · Ready
 
-I can search by keywords alone, review a Canadian posting and save it with attribution.
+I want discovery to run without an API bill or a search button.
 
-- [x] The server skips disabled services and only calls JSearch when FreeHire is off, unavailable or empty.
-- [x] FreeHire returns Clio’s senior role and a senior frontend software engineer role at a different employer.
-- [ ] Verify JSearch with an authorized live key. Fixture tests cover mapping and missing credentials.
-- [x] Prefer employer posting URLs from supported requisition IDs and direct links. Retain a provider link when no better destination is known.
-- [x] On expansion, resolve intermediary links through enabled FreeHire. Use a unique employer match for viewing and saving, or label the fallback as a provider listing.
+- [ ] Each scheduled run uses only enabled, free sources with employer or applicant tracking system (ATS) origin filters. No metered fallback or per-result searches.
+- [ ] A missed run catches up once when the backend resumes. Failed or overlapping runs preserve my inbox and never duplicate a job.
