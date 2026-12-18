@@ -51,7 +51,8 @@ export const employers = pgTable("employers", {
   key: text().notNull().unique(),
   name: text().notNull(),
   domain: text().unique(),
-  providerSlug: text("provider_slug"),
+  // Provider aliases as "provider:id". Several providers may each know this employer.
+  identities: text().array().notNull().default([]),
   profile: jsonb().$type<EmployerProfile>().notNull().default({}),
   // One cached image, base64 encoded, served locally.
   logo: text(),

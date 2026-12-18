@@ -201,9 +201,11 @@ export type Role = Omit<Posting, "url"> & {
   publishedAt?: string;
   fingerprint?: string;
   closed?: boolean;
-  companySlug?: string;
+  employerRef?: EmployerRef;
   viaRecruiter?: boolean;
 };
+// A provider's own ID for the employer. Providers may identify one employer differently.
+export type EmployerRef = { provider: (typeof providers)[number]; id: string };
 export type RunCounts = Record<
   "fetched" | "new" | "known" | "excluded" | "unresolved" | "closed",
   number
@@ -228,7 +230,7 @@ export function effectivePreference(
   return { preference: "neutral" as Choice, cause: null };
 }
 const choice = z.enum(choices);
-const sourced = z.object({ value: z.string(), source: z.string(), retrievedAt: z.iso.datetime() });
+const sourced = z.object({ value: z.string(), source: z.httpUrl(), retrievedAt: z.iso.datetime() });
 const employerProfile = z
   .object({ website: sourced, overview: sourced, type: sourced, logo: sourced })
   .partial();

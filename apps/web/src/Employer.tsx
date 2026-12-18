@@ -76,7 +76,7 @@ function Value({ label, item, link }: { label: string; item?: Sourced; link?: bo
             <br />
             <small>
               <a href={item.source} target="_blank" rel="noreferrer">
-                FreeHire
+                {new URL(item.source).hostname}
               </a>
               , retrieved {retrieved.format(new Date(item.retrievedAt))}
             </small>
@@ -175,7 +175,9 @@ export function EmployerPage({ id }: { id: string }) {
         <button disabled={refresh.isPending || refreshing} onClick={() => refresh.mutate()}>
           Refresh profile
         </button>
-        <p className="hint">Contacts FreeHire when it is enabled in Settings.</p>
+        <p className="hint">
+          Asks an enabled source that knows this employer. Manage sources in Settings.
+        </p>
         {refreshing && <p role="status">Refreshing…</p>}
         {!refreshing && refresh.isError && (
           <p role="alert">{refresh.error.message || "Couldn’t refresh this profile. Try again."}</p>

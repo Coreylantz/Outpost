@@ -55,7 +55,8 @@ const redirects = new Set<number>([
   http.HTTP_STATUS_PERMANENT_REDIRECT,
 ]);
 const maxRedirects = 3;
-export async function importPosting(url: string) {
+// Fetch a public resource of an accepted type within the size limit, following safe redirects.
+export async function download(url: string, accepts: RegExp, limit = maxBytes) {
   const signal = AbortSignal.timeout(timeoutMs);
   let current = new URL(url);
   let response = await request(current, signal);
@@ -76,8 +77,8 @@ export async function importPosting(url: string) {
     followed++;
     response = await request(current, signal);
   }
-  const contentType = response.headers?.["content-type"];
-  if (contentType && !/^(text\/html|application\/xhtml\+xml)(;|$)/i.test(contentType)) {
+  const type = response.headers?.["content-type"]?.split(";").shift()?.trim();
+  if (type && !accepts.test(type)) {
     response.destroy();
     return;
   }
@@ -85,10 +86,15 @@ export async function importPosting(url: string) {
   let bytes = 0;
   for await (const chunk of response) {
     bytes += chunk.length;
-    if (bytes > maxBytes) return;
+    if (bytes > limit) return;
     chunks.push(chunk);
   }
-  return extractPosting(current.href, Buffer.concat(chunks).toString());
+  return { url: current.href, type, body: Buffer.concat(chunks) };
+}
+
+export async function importPosting(url: string) {
+  const page = await download(url, /^(text\/html|application\/xhtml\+xml)$/i);
+  if (page) return extractPosting(page.url, page.body.toString());
 }
 
 export function extractPosting(url: string, html: string) {

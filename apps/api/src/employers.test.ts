@@ -1,3 +1,4 @@
+import { Readable } from "node:stream";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { connect } from "@job-hunter/database";
@@ -13,7 +14,21 @@ import {
   runsPath as runs,
 } from "@job-hunter/contracts";
 import { createApp } from "./app";
-import { linkEmployers } from "./employer";
+import { linkEmployers, resolveEmployer } from "./employer";
+
+// Logos arrive through the same guarded downloader as direct imports.
+const logoReply = vi.hoisted(() => ({ type: "image/webp", body: Buffer.from("RIFF") }));
+vi.mock("node:https", () => ({
+  get(_url: URL, _options: unknown, respond: (response: Readable) => void) {
+    const success = 200;
+    const response = Object.assign(Readable.from([logoReply.body]), {
+      statusCode: success,
+      headers: { "content-type": logoReply.type },
+    });
+    respond(response);
+    return response;
+  },
+}));
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 const ok = 200,
@@ -45,17 +60,14 @@ const company = {
   industries: ["software-development", "defense"],
   company_types: ["product"],
 };
-const logoUrl = "https://logo.freehire.me/Northwind?domain=northwind.example";
-const webp = new TextEncoder().encode("RIFF");
-const image = (type = "image/webp") => new Response(webp, { headers: { "content-type": type } });
-function provider(logo: string, logoResponse = image()) {
+const logoUrl = "https://cdn.northwind.example/logo.webp";
+function provider(logo: string) {
   return vi.fn(async (input: URL | string) => {
     const url = String(input);
     if (url.includes("/companies/"))
       return Response.json({ data: { company, jobs: [{ public_slug: "role-1" }] } });
     if (url.includes("/jobs/role-1"))
       return Response.json({ data: { company_slug: "northwind", company_logo: logo } });
-    if (url === logo) return logoResponse;
     return new Response(null, { status: 404 });
   });
 }
@@ -79,6 +91,7 @@ describe.runIf(databaseUrl)("employers", () => {
   const all = async () => (await api.get(opportunities + "?all=true")).body;
   afterEach(async () => {
     vi.unstubAllGlobals();
+    Object.assign(logoReply, { type: "image/webp", body: Buffer.from("RIFF") });
     await db.$client.query(
       "DELETE FROM jobs; DELETE FROM opportunities; DELETE FROM employers; DELETE FROM industries; DELETE FROM excluded_companies; DELETE FROM integrations; DELETE FROM discovery_runs; DELETE FROM discovery_preferences",
     );
@@ -226,15 +239,13 @@ describe.runIf(databaseUrl)("employers", () => {
 
   it("Given an unsafe logo, When I refresh, Then the profile keeps initials", async () => {
     const path = await discovered();
-    for (const [logo, response] of [
-      ["https://169.254.169.254/logo.webp", image()],
-      [logoUrl, image("image/svg+xml")],
-      [
-        logoUrl,
-        new Response(new Uint8Array(logoLimit), { headers: { "content-type": "image/png" } }),
-      ],
+    for (const [logo, type, bytes] of [
+      ["https://169.254.169.254/logo.webp", "image/webp", Buffer.from("RIFF")],
+      [logoUrl, "image/svg+xml", Buffer.from("<svg/>")],
+      [logoUrl, "image/png", Buffer.alloc(logoLimit)],
     ] as const) {
-      vi.stubGlobal("fetch", provider(logo, response));
+      Object.assign(logoReply, { type, body: bytes });
+      vi.stubGlobal("fetch", provider(logo));
       const { body } = await api
         .post(path + "/refresh")
         .send({})
@@ -325,5 +336,33 @@ describe.runIf(databaseUrl)("employers", () => {
     expect(await api.get(opportunities).then((response) => response.body)).toMatchObject([
       { company: "Northwind", review: "unread" },
     ]);
+  });
+
+  it("Given two providers identify one employer differently, When their roles arrive, Then both IDs lead to the same employer", async () => {
+    const northwind = { title: "Engineer", description, company: "Northwind" };
+    const ids = await db.transaction(async (tx) => [
+      await resolveEmployer(tx, {
+        ...northwind,
+        employerRef: { provider: "FreeHire", id: "northwind" },
+      }),
+      await resolveEmployer(tx, {
+        ...northwind,
+        company: "Northwind Inc",
+        employerRef: { provider: "JSearch", id: "nw-42" },
+      }),
+      await resolveEmployer(tx, {
+        ...northwind,
+        company: "NW Holdings",
+        employerRef: { provider: "JSearch", id: "nw-42" },
+      }),
+      await resolveEmployer(tx, {
+        ...northwind,
+        company: "NW Holdings",
+        employerRef: { provider: "FreeHire", id: "nw-42" },
+      }),
+    ]);
+    const [first, second, third, fourth] = ids;
+    expect([second, third]).toEqual([first, first]);
+    expect(fourth).not.toBe(first);
   });
 });

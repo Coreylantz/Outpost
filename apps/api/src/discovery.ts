@@ -1,4 +1,9 @@
-import { preferences, type RunCounts, type Preferences } from "@job-hunter/contracts";
+import {
+  preferences,
+  type providers,
+  type RunCounts,
+  type Preferences,
+} from "@job-hunter/contracts";
 import {
   opportunities,
   and,
@@ -46,7 +51,10 @@ export async function saveProfile(db: Database, preferences: Preferences) {
         .where(inArray(opportunities.id, ids));
   });
 }
-export async function enabled(db: Pick<Database, "select">, name: "Direct" | "FreeHire") {
+export async function enabled(
+  db: Pick<Database, "select">,
+  name: "Direct" | (typeof providers)[number],
+) {
   const [entry] = await db
     .select()
     .from(integrationSettings)

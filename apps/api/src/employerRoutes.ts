@@ -8,7 +8,8 @@ import {
 } from "@job-hunter/contracts";
 import { employers, eq, industries } from "@job-hunter/database";
 import { enabled } from "./discovery";
-import { employerProfile, refreshEmployer } from "./employer";
+import { employerProfile, parseAlias, refreshEmployer } from "./employer";
+import { employerLookups } from "./providers";
 import type { Database } from "./opportunities";
 
 const badInput = 400,
@@ -54,12 +55,20 @@ export function employerRoutes(app: Express, db: Database) {
     if (!id.success || !noOverrides.safeParse(req.body).success) return res.sendStatus(badInput);
     const [row] = await db.select().from(employers).where(eq(employers.id, id.data));
     if (!row) return res.sendStatus(missing);
-    if (!(await enabled(db, "FreeHire")))
-      return res.status(conflict).json({ error: "Enable FreeHire first." });
-    if (!row.providerSlug)
-      return res.status(conflict).json({ error: "No provider record for this employer yet." });
+    let lookup;
+    for (const { provider, id: providerId } of row.identities.map(parseAlias)) {
+      const source = employerLookups[provider as keyof typeof employerLookups];
+      if (source && (await enabled(db, provider as keyof typeof employerLookups))) {
+        lookup = () => source(providerId);
+        break;
+      }
+    }
+    if (!lookup)
+      return res
+        .status(conflict)
+        .json({ error: "No enabled source knows this employer yet. Check Settings." });
     try {
-      await refreshEmployer(db, row.id, row.providerSlug);
+      await refreshEmployer(db, row.id, await lookup());
     } catch {
       return res.sendStatus(failed);
     }

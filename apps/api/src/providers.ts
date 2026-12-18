@@ -68,6 +68,60 @@ function freeHireLink(row: Record<string, unknown>) {
   return row.apply_url;
 }
 
+// What any source can say about an employer. The employer service validates every value.
+export type EmployerFacts = {
+  source: string;
+  website?: string;
+  overview?: string;
+  types: string[];
+  industries: string[];
+  logo?: string;
+};
+const text = (value: unknown) => (typeof value === "string" ? value : undefined);
+const strings = (value: unknown) =>
+  Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string" && Boolean(item.trim()))
+    : [];
+// FreeHire uses slugs such as "software-development".
+const words = (slug: string) =>
+  slug
+    .replace(/[-_]+/g, " ")
+    .trim()
+    .replace(/^./, (letter) => letter.toUpperCase());
+const freeHireApi = "https://freehire.me/api/v1/";
+async function getJson(url: string) {
+  const options = { redirect: "error", signal: AbortSignal.timeout(timeoutMs) } as const;
+  const response = await fetch(url, { ...options, headers: { accept: "application/json" } });
+  const { data } = await readPage(response);
+  if (!isRecord(data)) throw Error(unavailable);
+  return data;
+}
+async function freeHireEmployer(id: string): Promise<EmployerFacts> {
+  const source = freeHireApi + "companies/" + encodeURIComponent(id) + "?limit=1";
+  const data = await getJson(source);
+  const company = isRecord(data.company) ? data.company : {};
+  if (company.slug !== id) throw Error(unavailable);
+  const info = isRecord(company.company_info) ? company.company_info : {};
+  // FreeHire serves a logo only on job records.
+  const [job] = Array.isArray(data.jobs) ? data.jobs.filter(isRecord) : [];
+  const slug = text(job?.public_slug);
+  const detail = slug
+    ? await getJson(freeHireApi + "jobs/" + encodeURIComponent(slug)).catch(() => ({}))
+    : {};
+  return {
+    source,
+    website: text(info.website),
+    overview: text(company.tagline),
+    types: strings(company.company_types).map(words),
+    industries: strings(company.industries).map(words),
+    logo: text((detail as Record<string, unknown>).company_logo),
+  };
+}
+// Sources that can describe an employer from their own ID for it.
+export const employerLookups: Partial<
+  Record<(typeof providers)[number], (id: string) => Promise<EmployerFacts>>
+> = { FreeHire: freeHireEmployer };
+
 export function fingerprint(text: string) {
   return createHash("sha256").update(text.toLowerCase().replace(/\s+/g, " ").trim()).digest("hex");
 }
@@ -154,7 +208,10 @@ export async function searchProvider({ provider, query, profile, offset }: Provi
       origin,
       externalId,
       closed: Boolean(row.closed_at),
-      companySlug: typeof row.company_slug === "string" ? row.company_slug : undefined,
+      employerRef:
+        typeof row.company_slug === "string" && row.company_slug
+          ? { provider, id: row.company_slug }
+          : undefined,
       viaRecruiter: row.via_recruiter === true,
       fingerprint: fingerprint(item.description),
       publishedAt: typeof row.posted_at === "string" ? row.posted_at : undefined,

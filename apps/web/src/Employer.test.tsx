@@ -67,7 +67,7 @@ it("Given an employer with an inherited block, When I open its profile, Then I s
   expect(screen.getByText("Blocked because you blocked Defense")).toBeVisible();
   expect(screen.getByRole("radio", { name: "Interested" })).toBeChecked();
   expect(screen.getByText("Tools for builders")).toBeVisible();
-  expect(screen.getAllByRole("link", { name: /FreeHire/ }).at(first)).toHaveAttribute(
+  expect(screen.getAllByRole("link", { name: "freehire.me" }).at(first)).toHaveAttribute(
     "href",
     source,
   );

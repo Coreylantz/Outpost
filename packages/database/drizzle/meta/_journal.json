@@ -50,6 +50,13 @@
       "when": 1797626736169,
       "tag": "0006_employers",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797627740760,
+      "tag": "0007_employer_identities",
+      "breakpoints": true
     }
   ]
 }

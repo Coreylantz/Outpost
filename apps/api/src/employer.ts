@@ -2,11 +2,14 @@ import {
   effectivePreference,
   hiringPlatform,
   type Choice,
+  type EmployerRef,
   type EmployerProfile,
   type Role,
   type Sourced,
 } from "@job-hunter/contracts";
 import {
+  and,
+  arrayContains,
   employerIndustries,
   employers,
   eq,
@@ -18,9 +21,12 @@ import {
   opportunities,
   or,
   sql,
+  type SQL,
 } from "@job-hunter/database";
 import type { Database } from "./opportunities";
-import { isRecord, readBody, readPage } from "./providers";
+const first = 0;
+import { download } from "./import";
+import type { EmployerFacts } from "./providers";
 
 export function companyName(name: string) {
   return name
@@ -38,28 +44,44 @@ function employerHost(role: Role) {
   return new URL(role.url).hostname.replace(/^www\./, "");
 }
 
-// A confirmed domain identifies one employer. Otherwise use the exact normalized name.
-// Recruiters and hiring platforms never establish identity.
+export const alias = ({ provider, id }: EmployerRef) => provider + ":" + id;
+export function parseAlias(value: string) {
+  const [provider = "", ...rest] = value.split(":");
+  return { provider, id: rest.join(":") };
+}
+
+async function only(tx: Transaction, where: SQL) {
+  const [match, other] = await tx.select({ id: employers.id }).from(employers).where(where);
+  return match && !other ? match.id : undefined;
+}
+
+// Identify an employer by a provider's own ID, then one confirmed domain, then the exact
+// normalized name. Recruiters and hiring platforms never establish identity.
 export async function resolveEmployer(tx: Transaction, role: Role) {
   if (role.viaRecruiter) return null;
+  const known = role.employerRef && alias(role.employerRef);
   const host = employerHost(role);
-  if (host) {
-    const sameDomain = await tx
-      .select({ id: employers.id })
-      .from(employers)
-      .where(
+  const id =
+    (known && (await only(tx, arrayContains(employers.identities, [known])))) ||
+    (host &&
+      (await only(
+        tx,
         sql`${employers.domain} = ${host} or right(${host}, length(${employers.domain}) + 1) = '.' || ${employers.domain}`,
-      );
-    const [only, other] = sameDomain;
-    if (only && !other) return only.id;
-  }
+      ))) ||
+    (await byName(tx, role.company));
+  if (known)
+    await tx
+      .update(employers)
+      .set({ identities: sql`array_append(${employers.identities}, ${known})` })
+      .where(and(eq(employers.id, id), sql`not (${known} = any(${employers.identities}))`));
+  return id;
+}
+
+async function byName(tx: Transaction, name: string) {
   const [row] = await tx
     .insert(employers)
-    .values({ key: companyName(role.company), name: role.company, providerSlug: role.companySlug })
-    .onConflictDoUpdate({
-      target: employers.key,
-      set: { providerSlug: sql`coalesce(${employers.providerSlug}, excluded.provider_slug)` },
-    })
+    .values({ key: companyName(name), name })
+    .onConflictDoUpdate({ target: employers.key, set: { key: sql`excluded.key` } })
     .returning({ id: employers.id });
   return row!.id;
 }
@@ -143,7 +165,7 @@ export async function employerProfile(db: Pick<Database, "select">, id: string) 
     .leftJoin(jobs, eq(jobs.id, opportunities.jobId))
     .where(eq(opportunities.employerId, id))
     .orderBy(opportunities.firstSeen);
-  const { key: _, providerSlug: __, logo, logoType: ___, ...visible } = employer;
+  const { key: _, identities: __, logo, logoType: ___, ...visible } = employer;
   return {
     ...visible,
     hasLogo: Boolean(logo),
@@ -153,38 +175,16 @@ export async function employerProfile(db: Pick<Database, "select">, id: string) 
   };
 }
 
-const freeHire = "https://freehire.me/api/v1/";
-const logoHost = "logo.freehire.me";
 // Logos are small marks. The live sample was under one kilobyte.
 const maxLogoBytes = 100_000;
-const logoTypes = new Set(["image/webp", "image/png", "image/jpeg", "image/gif"]);
-// Match the search request limit.
-const timeoutMs = 10_000;
-// Bound untrusted provider data. The live record listed five industries and a one-line tagline.
+const logoTypes = /^image\/(webp|png|jpeg|gif)$/;
+// Bound untrusted source data. The live record listed five industries and a one-line tagline.
 // Skip longer values rather than truncate them, which would corrupt a URL.
 const maxIndustries = 20;
-const first = 0;
 const maxValueLength = 500;
-const unavailable = "Profile unavailable";
 
-async function getJson(url: string) {
-  const options = { redirect: "error", signal: AbortSignal.timeout(timeoutMs) } as const;
-  const { data } = await readPage(
-    await fetch(url, { ...options, headers: { accept: "application/json" } }),
-  );
-  if (!isRecord(data)) throw Error(unavailable);
-  return data;
-}
-const words = (slug: string) => {
-  const text = slug.replace(/[-_]+/g, " ").trim();
-  return text.replace(/^./, (first) => first.toUpperCase());
-};
-const strings = (value: unknown) =>
-  Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === "string" && Boolean(item.trim()))
-    : [];
-function publicSite(value: unknown) {
-  if (typeof value !== "string" || !URL.canParse(value)) return;
+function publicSite(value?: string) {
+  if (!value || !URL.canParse(value)) return;
   const url = new URL(value);
   if (
     !["https:", "http:"].includes(url.protocol) ||
@@ -196,47 +196,29 @@ function publicSite(value: unknown) {
   return url.href.replace(/\/$/, "");
 }
 
-// Only the provider's own logo proxy, over HTTPS, without redirects.
-async function fetchLogo(slug: unknown) {
-  if (typeof slug !== "string") return;
-  const job = await getJson(freeHire + "jobs/" + encodeURIComponent(slug));
-  const href = job.company_logo;
-  if (typeof href !== "string" || !URL.canParse(href)) return;
-  const url = new URL(href);
-  if (url.protocol !== "https:" || url.hostname !== logoHost || url.port || url.username) return;
-  const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(timeoutMs) });
-  const type = response.headers.get("content-type")?.split(";").shift() ?? "";
-  if (!logoTypes.has(type)) {
-    await response.body?.cancel();
-    return;
-  }
-  return { href, type, data: (await readBody(response, maxLogoBytes)).toString("base64") };
+// Any source may suggest a logo. Download it through the guarded fetcher and keep a local copy.
+async function cacheLogo(href?: string) {
+  if (!href || !URL.canParse(href)) return;
+  const image = await download(href, logoTypes, maxLogoBytes);
+  if (image?.type) return { href, type: image.type, data: image.body.toString("base64") };
 }
 
-// Fill gaps and refresh provider values. Missing values never erase earlier evidence.
-export async function refreshEmployer(db: Database, id: string, slug: string) {
-  const source = freeHire + "companies/" + encodeURIComponent(slug) + "?limit=1";
-  const data = await getJson(source);
-  const company = isRecord(data.company) ? data.company : {};
-  if (company.slug !== slug) throw Error(unavailable);
+// Apply one source's facts. Fill gaps and refresh earlier values from the same lookup.
+// Missing values never erase earlier evidence.
+export async function refreshEmployer(db: Database, id: string, facts: EmployerFacts) {
+  const { source } = facts;
   const retrievedAt = new Date().toISOString();
-  const sourced = (value: unknown): Sourced | undefined =>
-    typeof value === "string" && value.trim() && value.length <= maxValueLength
+  const sourced = (value?: string): Sourced | undefined =>
+    value?.trim() && value.length <= maxValueLength
       ? { value: value.trim(), source, retrievedAt }
       : undefined;
-  const info = isRecord(company.company_info) ? company.company_info : {};
-  const website = publicSite(info.website);
-  const [job] = Array.isArray(data.jobs) ? data.jobs.filter(isRecord) : [];
-  const logo = await fetchLogo(job?.public_slug).catch(() => undefined);
+  const website = publicSite(facts.website);
+  const logo = await cacheLogo(facts.logo).catch(() => undefined);
   const found: EmployerProfile = {
     website: sourced(website),
-    overview: sourced(company.tagline),
-    type: sourced(strings(company.company_types).map(words).join(", ")),
-    logo: logo && {
-      value: logo.href,
-      source: freeHire + "jobs/" + String(job?.public_slug),
-      retrievedAt,
-    },
+    overview: sourced(facts.overview),
+    type: sourced(facts.types.join(", ")),
+    logo: logo && { value: logo.href, source, retrievedAt },
   };
   const domain = website && new URL(website).hostname.replace(/^www\./, "");
   await db.transaction(async (tx) => {
@@ -253,7 +235,7 @@ export async function refreshEmployer(db: Database, id: string, slug: string) {
         ...(logo ? { logo: logo.data, logoType: logo.type } : {}),
       })
       .where(eq(employers.id, id));
-    for (const name of strings(company.industries).slice(first, maxIndustries).map(words)) {
+    for (const name of facts.industries.slice(first, maxIndustries)) {
       const [industry] = await tx
         .insert(industries)
         .values({ name })
