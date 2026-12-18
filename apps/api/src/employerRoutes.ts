@@ -6,7 +6,7 @@ import {
   postingId,
   preferenceUpdate,
 } from "@job-hunter/contracts";
-import { employers, eq, industries } from "@job-hunter/database";
+import { employers, eq, excludedCompanies, industries } from "@job-hunter/database";
 import { enabled } from "./discovery";
 import { employerProfile, parseAlias, refreshEmployer } from "./employer";
 import { employerLookups } from "./providers";
@@ -24,22 +24,33 @@ export function employerRoutes(app: Express, db: Database) {
     const profile = await employerProfile(db, id.data);
     return profile ? res.json(profile) : res.sendStatus(missing);
   });
-  for (const [path, table] of [
-    [employersPath, employers],
-    [industriesPath, industries],
-  ] as const) {
-    app.patch(path + "/:id", async (req, res) => {
-      const id = postingId.safeParse(req.params.id);
-      const input = preferenceUpdate.safeParse(req.body);
-      if (!id.success || !input.success) return res.sendStatus(badInput);
-      const [row] = await db
-        .update(table)
+  app.patch(industriesPath + "/:id", async (req, res) => {
+    const id = postingId.safeParse(req.params.id);
+    const input = preferenceUpdate.safeParse(req.body);
+    if (!id.success || !input.success) return res.sendStatus(badInput);
+    const [row] = await db
+      .update(industries)
+      .set(input.data)
+      .where(eq(industries.id, id.data))
+      .returning({ id: industries.id, preference: industries.preference });
+    return row ? res.json(row) : res.sendStatus(missing);
+  });
+  // My direct choice for an employer replaces a name exclusion for that name.
+  app.patch(employersPath + "/:id", async (req, res) => {
+    const id = postingId.safeParse(req.params.id);
+    const input = preferenceUpdate.safeParse(req.body);
+    if (!id.success || !input.success) return res.sendStatus(badInput);
+    const row = await db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(employers)
         .set(input.data)
-        .where(eq(table.id, id.data))
-        .returning({ id: table.id, preference: table.preference });
-      return row ? res.json(row) : res.sendStatus(missing);
+        .where(eq(employers.id, id.data))
+        .returning({ id: employers.id, key: employers.key, preference: employers.preference });
+      if (updated) await tx.delete(excludedCompanies).where(eq(excludedCompanies.key, updated.key));
+      return updated;
     });
-  }
+    return row ? res.json({ id: row.id, preference: row.preference }) : res.sendStatus(missing);
+  });
   app.get(employersPath + "/:id/logo", async (req, res) => {
     const id = postingId.safeParse(req.params.id);
     if (!id.success) return res.sendStatus(badInput);

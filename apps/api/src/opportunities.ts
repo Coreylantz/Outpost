@@ -10,7 +10,7 @@ import {
   sql,
   type connect,
 } from "@job-hunter/database";
-import { companyName, resolveEmployer } from "./employer";
+import { attachAlias, companyName, resolveEmployer, type Lookup } from "./employer";
 import { normalize } from "./normalize";
 import { fingerprint } from "./providers";
 
@@ -216,12 +216,26 @@ export async function linkTracked(
   }
 }
 
+// Resolve from the incoming role, which carries the provider's ID even when its text is not kept.
+// A role linked before provider IDs were stored gains that ID when it is seen again.
+async function linkEmployer(
+  tx: Transaction,
+  known: string | null | undefined,
+  role: Role,
+  employer?: Lookup,
+) {
+  if (!known) return resolveEmployer(tx, role, employer);
+  if (role.employerRef) await attachAlias(tx, known, role.employerRef);
+  return known;
+}
+
 export async function remember(
   tx: Transaction,
   index: Index,
   role: Role,
   eligible: boolean,
   counts?: RunCounts,
+  employer?: Lookup,
 ) {
   const keys = identity(role);
   const [first, second] = index.find(keys);
@@ -267,7 +281,7 @@ export async function remember(
     sources: [...new Set([...(prior?.sources ?? []), source])],
     identities: [...new Set([...(prior?.identities ?? []), ...keys])],
     lastSeen: now,
-    employerId: prior?.employerId ?? (await resolveEmployer(tx, merged)),
+    employerId: await linkEmployer(tx, prior?.employerId, role, employer),
     qualifiedAt: prior?.qualifiedAt ?? (eligible && !role.closed ? now : null),
     ...(changed && prior.availability === "open"
       ? { availability: "unknown" as const, checkedAt: null, evidence: null }

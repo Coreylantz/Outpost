@@ -16,7 +16,7 @@ import {
   sql,
   desc,
 } from "@job-hunter/database";
-import { companyName, employerChoices } from "./employer";
+import { employerChoices, findEmployer } from "./employer";
 import { lockedIndex, matches, remember, type Database } from "./opportunities";
 import { searchProvider, pageSize } from "./providers";
 
@@ -31,7 +31,11 @@ export async function saveProfile(db: Database, preferences: Preferences) {
     await tx.insert(profiles).values(data).onConflictDoUpdate({ target: profiles.id, set: data });
     // Changing criteria can qualify a role that has already left the feed.
     const candidates = await tx
-      .select({ id: opportunities.id, role: opportunities.role })
+      .select({
+        id: opportunities.id,
+        role: opportunities.role,
+        employerId: opportunities.employerId,
+      })
       .from(opportunities)
       .where(
         and(
@@ -40,9 +44,11 @@ export async function saveProfile(db: Database, preferences: Preferences) {
           inArray(opportunities.availability, ["open", "unknown"]),
         ),
       );
-    const excluded = (await employerChoices(tx)).blockedKeys;
+    const { blocked } = await employerChoices(tx);
     const ids = candidates
-      .filter(({ role }) => !excluded.has(companyName(role.company)) && matches(role, preferences))
+      .filter(
+        ({ role, employerId }) => !blocked(employerId, role.company) && matches(role, preferences),
+      )
       .map((row) => row.id);
     if (ids.length)
       await tx
@@ -160,9 +166,10 @@ export async function runDiscovery(
     if (!failed && found.length) {
       const index = await lockedIndex(tx, found);
       // Skip known blocks before storing roles or making any follow-up request.
-      const excluded = (await employerChoices(tx)).blockedKeys;
+      const { blocked } = await employerChoices(tx);
       for (const role of found) {
-        if (excluded.has(companyName(role.company))) {
+        const employer = { found: await findEmployer(tx, role) };
+        if (blocked(employer.found, role.company)) {
           counts.excluded++;
           continue;
         }
@@ -170,7 +177,7 @@ export async function runDiscovery(
           counts.unresolved++;
           continue;
         }
-        const stored = await remember(tx, index, role, matches(role, p), counts);
+        const stored = await remember(tx, index, role, matches(role, p), counts, employer);
         if (!stored) counts.unresolved++;
       }
     }

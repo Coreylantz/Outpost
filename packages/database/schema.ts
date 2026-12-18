@@ -10,6 +10,7 @@ import type {
 import {
   boolean,
   date,
+  index,
   jsonb,
   pgTable,
   primaryKey,
@@ -45,20 +46,24 @@ export const excludedCompanies = pgTable("excluded_companies", {
 });
 
 const instant = (name: string) => timestamp(name, { withTimezone: true });
-export const employers = pgTable("employers", {
-  id: uuid().primaryKey().defaultRandom(),
-  // Normalized name, as used by company exclusions.
-  key: text().notNull().unique(),
-  name: text().notNull(),
-  domain: text().unique(),
-  // Provider aliases as "provider:id". Several providers may each know this employer.
-  identities: text().array().notNull().default([]),
-  profile: jsonb().$type<EmployerProfile>().notNull().default({}),
-  // One cached image, base64 encoded, served locally.
-  logo: text(),
-  logoType: text("logo_type"),
-  preference: text().$type<Choice>().notNull().default("neutral"),
-});
+export const employers = pgTable(
+  "employers",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    // Normalized name, as used by company exclusions. Distinct employers may share one.
+    key: text().notNull(),
+    name: text().notNull(),
+    domain: text().unique(),
+    // Provider aliases as "provider:id". Several providers may each know this employer.
+    identities: text().array().notNull().default([]),
+    profile: jsonb().$type<EmployerProfile>().notNull().default({}),
+    // One cached image, base64 encoded, served locally.
+    logo: text(),
+    logoType: text("logo_type"),
+    preference: text().$type<Choice>().notNull().default("neutral"),
+  },
+  (table) => [index("employers_key_idx").on(table.key)],
+);
 export const industries = pgTable("industries", {
   id: uuid().primaryKey().defaultRandom(),
   name: text().notNull().unique(),

@@ -21,7 +21,7 @@ import {
 } from "@job-hunter/contracts";
 import { and, inArray, desc, eq, opportunities, runs } from "@job-hunter/database";
 import { profile, saveProfile, enabled, runDiscovery } from "./discovery";
-import { companyName, employerChoices } from "./employer";
+import { employerChoices } from "./employer";
 import { importPosting } from "./import";
 import { normalize } from "./normalize";
 import {
@@ -75,7 +75,7 @@ const interested = (item: ReturnType<typeof present>) =>
   Number(item.employerPreference === "interested");
 async function inbox(db: Database, all = false) {
   const p = await profile(db);
-  const { byId, blockedKeys: excluded } = await employerChoices(db);
+  const { byId, blocked } = await employerChoices(db);
   const visible = and(
     eq(opportunities.review, "unread"),
     inArray(opportunities.availability, ["open", "unknown"]),
@@ -91,8 +91,7 @@ async function inbox(db: Database, all = false) {
         (row) =>
           all ||
           row.sources.some((source) => source !== "FreeHire") ||
-          (!excluded.has(companyName(row.role.company)) &&
-            !(row.employerId && byId.get(row.employerId) === "blocked") &&
+          (!blocked(row.employerId, row.role.company) &&
             p &&
             matches(row.role, p) &&
             row.qualifiedAt),

@@ -10,11 +10,13 @@ import {
 import {
   and,
   arrayContains,
+  not,
   employerIndustries,
   employers,
   eq,
   excludedCompanies,
   industries,
+  inArray,
   isNull,
   jobs,
   ne,
@@ -50,63 +52,101 @@ export function parseAlias(value: string) {
   return { provider, id: rest.join(":") };
 }
 
-async function only(tx: Transaction, where: SQL) {
+// True when the employer already has a different ID from the same provider.
+const otherIdFrom = (ref: EmployerRef) =>
+  sql`exists (select 1 from unnest(${employers.identities}) as known where split_part(known, ':', 1) = ${ref.provider} and known <> ${alias(ref)})`;
+
+async function only(tx: Transaction, where?: SQL) {
   const [match, other] = await tx.select({ id: employers.id }).from(employers).where(where);
   return match && !other ? match.id : undefined;
 }
 
 // Identify an employer by a provider's own ID, then one confirmed domain, then the exact
-// normalized name. Recruiters and hiring platforms never establish identity.
-export async function resolveEmployer(tx: Transaction, role: Role) {
+// normalized name. A different ID from the same provider means a different employer.
+// Returns null when identity cannot be established, such as a recruiter or a shared name.
+export async function findEmployer(tx: Transaction, role: Role) {
   if (role.viaRecruiter) return null;
-  const known = role.employerRef && alias(role.employerRef);
+  const ref = role.employerRef;
+  const compatible = ref ? not(otherIdFrom(ref)) : undefined;
+  const known = ref && (await only(tx, arrayContains(employers.identities, [alias(ref)])));
+  if (known) return known;
   const host = employerHost(role);
-  const id =
-    (known && (await only(tx, arrayContains(employers.identities, [known])))) ||
-    (host &&
-      (await only(
-        tx,
-        sql`${employers.domain} = ${host} or right(${host}, length(${employers.domain}) + 1) = '.' || ${employers.domain}`,
-      ))) ||
-    (await byName(tx, role.company));
-  if (known)
-    await tx
-      .update(employers)
-      .set({ identities: sql`array_append(${employers.identities}, ${known})` })
-      .where(and(eq(employers.id, id), sql`not (${known} = any(${employers.identities}))`));
+  const domain =
+    host &&
+    (await only(
+      tx,
+      and(
+        sql`(${employers.domain} = ${host} or right(${host}, length(${employers.domain}) + 1) = '.' || ${employers.domain})`,
+        compatible,
+      ),
+    ));
+  if (domain) return domain;
+  const named = await tx
+    .select({ id: employers.id })
+    .from(employers)
+    .where(and(eq(employers.key, companyName(role.company)), compatible));
+  const [match, other] = named;
+  return other ? null : match?.id;
+}
+
+// A lookup already made for this role in the same transaction.
+export type Lookup = { found: Awaited<ReturnType<typeof findEmployer>> };
+// Callers hold the identity lock, so a new employer cannot be created twice.
+export async function resolveEmployer(tx: Transaction, role: Role, lookup?: Lookup) {
+  const { found } = lookup ?? { found: await findEmployer(tx, role) };
+  if (found === null) return null;
+  const id = found ?? (await create(tx, role.company));
+  if (role.employerRef) await attachAlias(tx, id, role.employerRef);
   return id;
 }
 
-async function byName(tx: Transaction, name: string) {
+// Keep a provider's ID unless it already names another employer or conflicts with this one.
+export async function attachAlias(tx: Transaction, id: string, ref: EmployerRef) {
+  const known = alias(ref);
+  await tx
+    .update(employers)
+    .set({ identities: sql`array_append(${employers.identities}, ${known})` })
+    .where(
+      and(
+        eq(employers.id, id),
+        not(otherIdFrom(ref)),
+        sql`not exists (select 1 from employers holder where ${known} = any(holder.identities))`,
+      ),
+    );
+}
+
+async function create(tx: Transaction, name: string) {
   const [row] = await tx
     .insert(employers)
     .values({ key: companyName(name), name })
-    .onConflictDoUpdate({ target: employers.key, set: { key: sql`excluded.key` } })
     .returning({ id: employers.id });
   return row!.id;
 }
 
-// Roles stored before employers existed are linked at startup.
-// Name exclusions that match a known employer become employer blocks.
+// Roles stored before employers existed are linked at startup. Afterwards, a name
+// exclusion that matches exactly one employer becomes that employer's block.
 export async function linkEmployers(db: Database) {
   await db.transaction(async (tx) => {
-    await tx.execute(
-      sql`update employers set preference = 'blocked' from excluded_companies where employers.key = excluded_companies.key`,
-    );
-    await tx.execute(
-      sql`delete from excluded_companies using employers where employers.key = excluded_companies.key`,
-    );
     const rows = await tx.select().from(opportunities).where(isNull(opportunities.employerId));
     for (const row of rows) {
       const employerId = await resolveEmployer(tx, row.role);
       if (employerId)
         await tx.update(opportunities).set({ employerId }).where(eq(opportunities.id, row.id));
     }
+    const single = sql`(select key from employers group by key having count(*) = 1)`;
+    await tx.execute(
+      sql`update employers set preference = 'blocked' from excluded_companies where employers.key = excluded_companies.key and employers.key in ${single}`,
+    );
+    await tx.execute(
+      sql`delete from excluded_companies where key in ${single} and key in (select key from employers where preference = 'blocked')`,
+    );
   });
 }
 
-// Effective choices for employers affected by any preference, plus name exclusions.
+// Effective choices for employers affected by any preference or a name exclusion.
+// A name exclusion blocks every employer with that name until it becomes an employer block.
 export async function employerChoices(db: Pick<Database, "select">) {
+  const excluded = new Set((await db.select().from(excludedCompanies)).map((row) => row.key));
   const rows = await db
     .select({
       id: employers.id,
@@ -118,29 +158,46 @@ export async function employerChoices(db: Pick<Database, "select">) {
     .from(employers)
     .leftJoin(employerIndustries, eq(employerIndustries.employerId, employers.id))
     .leftJoin(industries, eq(industries.id, employerIndustries.industryId))
-    .where(or(ne(employers.preference, "neutral"), ne(industries.preference, "neutral")));
+    .where(
+      or(
+        ne(employers.preference, "neutral"),
+        ne(industries.preference, "neutral"),
+        inArray(employers.key, [...excluded]),
+      ),
+    );
   const grouped = new Map<
     string,
     { key: string; own: Choice; industries: { name: string; preference: Choice }[] }
   >();
   for (const { id, key, own, name, preference } of rows) {
-    const entry = grouped.get(id) ?? { key, own, industries: [] };
+    const entry = grouped.get(id) ?? {
+      key,
+      own: excluded.has(key) ? "blocked" : own,
+      industries: [],
+    };
     if (name && preference) entry.industries.push({ name, preference });
     grouped.set(id, entry);
   }
   const byId = new Map<string, Choice>();
-  const blockedKeys = new Set((await db.select().from(excludedCompanies)).map((row) => row.key));
+  const blockedKeys = new Set(excluded);
   for (const [id, { key, own, industries: classified }] of grouped) {
     const { preference } = effectivePreference(own, classified);
     byId.set(id, preference);
     if (preference === "blocked") blockedKeys.add(key);
   }
-  return { byId, blockedKeys };
+  // A known employer is judged by its own choices. Only roles without one fall back to names.
+  const blocked = (employerId: string | null | undefined, company: string) =>
+    employerId ? byId.get(employerId) === "blocked" : blockedKeys.has(companyName(company));
+  return { byId, blocked };
 }
 
 export async function employerProfile(db: Pick<Database, "select">, id: string) {
   const [employer] = await db.select().from(employers).where(eq(employers.id, id));
   if (!employer) return;
+  const [excluded] = await db
+    .select()
+    .from(excludedCompanies)
+    .where(eq(excludedCompanies.key, employer.key));
   const classified = await db
     .select({
       id: industries.id,
@@ -169,7 +226,7 @@ export async function employerProfile(db: Pick<Database, "select">, id: string) 
   return {
     ...visible,
     hasLogo: Boolean(logo),
-    effective: effectivePreference(employer.preference, classified),
+    effective: effectivePreference(excluded ? "blocked" : employer.preference, classified),
     industries: classified,
     roles,
   };

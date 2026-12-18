@@ -34,6 +34,7 @@ const databaseUrl = process.env.TEST_DATABASE_URL;
 const ok = 200,
   created = 201,
   both = 2,
+  single = 1,
   invalid = 400,
   notFound = 404,
   conflict = 409,
@@ -364,5 +365,72 @@ describe.runIf(databaseUrl)("employers", () => {
     const [first, second, third, fourth] = ids;
     expect([second, third]).toEqual([first, first]);
     expect(fourth).not.toBe(first);
+  });
+
+  it("Given two same-name employers with different provider IDs, When both are discovered, Then they stay separate and a block on one leaves the other", async () => {
+    const canada = { ...offer, company_slug: "northwind-ca" };
+    const states = {
+      ...offer,
+      company_slug: "northwind-us",
+      external_id: "northwind:2",
+      title: "Senior Frontend Developer",
+    };
+    await search(canada, states);
+    const rows = await all();
+    const ids = new Set(rows.map((row: { employerId: string }) => row.employerId));
+    expect(ids.size).toBe(both);
+    const [first] = rows;
+    await api
+      .patch(employers + "/" + first.employerId)
+      .send({ preference: "blocked" })
+      .expect(ok);
+    const visible = (await api.get(opportunities)).body;
+    expect(visible.map((row: { employerId: string }) => row.employerId)).not.toContain(
+      first.employerId,
+    );
+    expect(visible).toHaveLength(single);
+    const unnamed = await api
+      .post(imports)
+      .send({ text: "Writer\nNorthwind\nWrite docs" })
+      .expect(ok);
+    expect(unnamed.body.employerId).toBeNull();
+  });
+
+  it("Given an exclusion saved before employers existed, When the API first starts, Then the new employer shows as blocked", async () => {
+    await api.post(imports).send({ text: "Engineer\nNorthwind\nBuild tools" }).expect(ok);
+    await db.$client.query(
+      "UPDATE opportunities SET employer_id=NULL; DELETE FROM employers; INSERT INTO excluded_companies VALUES ('northwind','Northwind')",
+    );
+    await linkEmployers(db);
+    const [{ employerId }] = await all();
+    expect((await api.get(employers + "/" + employerId)).body).toMatchObject({
+      preference: "blocked",
+      effective: { preference: "blocked" },
+    });
+    await api.get(exclusionsPath).expect(ok, ["Northwind"]);
+  });
+
+  it("Given an employer linked before provider IDs were kept, When its role is discovered again, Then it gains the ID and can be refreshed", async () => {
+    const path = await discovered();
+    await db.$client.query("UPDATE employers SET identities='{}'");
+    await search(offer);
+    vi.stubGlobal("fetch", provider(logoUrl));
+    await api
+      .post(path + "/refresh")
+      .send({})
+      .expect(ok);
+  });
+
+  it("Given a name exclusion, When a new employer with that name appears and I choose neutral, Then it is no longer blocked", async () => {
+    await api.patch(exclusionsPath).send({ company: "Northwind", excluded: true }).expect(ok);
+    const imported = await api
+      .post(imports)
+      .send({ text: "Engineer\nNorthwind\nBuild tools" })
+      .expect(ok);
+    const path = employers + "/" + imported.body.employerId;
+    expect((await api.get(path)).body.effective.preference).toBe("blocked");
+    await api.patch(path).send({ preference: "neutral" }).expect(ok);
+    expect((await api.get(path)).body.effective.preference).toBe("neutral");
+    await api.get(exclusionsPath).expect(ok, []);
   });
 });

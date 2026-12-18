@@ -21,6 +21,7 @@ export {
   arrayContains,
   inArray,
   isNull,
+  not,
 } from "drizzle-orm";
 export type { SQL } from "drizzle-orm";
 
