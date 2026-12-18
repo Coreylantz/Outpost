@@ -6,7 +6,7 @@ import { connect, employers, eq, jobs } from "../../packages/database/index";
 
 test.use({ serviceWorkers: "block", viewport: { width: 320, height: 720 } });
 
-test("Given a tracked employer, When I block it with the keyboard and reload, Then the block remains until I undo it", async ({
+test("Given a tracked employer, When I exclude it with the keyboard and reload, Then the exclusion remains until I undo it", async ({
   page,
   request,
 }) => {
@@ -33,11 +33,11 @@ test("Given a tracked employer, When I block it with the keyboard and reload, Th
     await neutral.focus();
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
-    await expect(page.getByText("Blocked · your choice")).toBeVisible();
+    await expect(page.getByText("Excluded · your choice")).toBeVisible();
     await page.reload();
-    await expect(page.getByRole("radio", { name: "Blocked" })).toBeChecked();
+    await expect(page.getByRole("radio", { name: "Excluded" })).toBeChecked();
 
-    await page.getByRole("radio", { name: "Blocked" }).focus();
+    await page.getByRole("radio", { name: "Excluded" }).focus();
     await page.keyboard.press("ArrowDown");
     await expect(page.getByText("No preference")).toBeVisible();
     await expect(page).toHaveURL(employerPage + saved.employerId);

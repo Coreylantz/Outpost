@@ -1,0 +1,2 @@
+UPDATE "employers" SET "preference" = CASE "preference" WHEN 'interested' THEN 'preferred' WHEN 'blocked' THEN 'excluded' ELSE "preference" END WHERE "preference" IN ('interested', 'blocked');--> statement-breakpoint
+UPDATE "industries" SET "preference" = CASE "preference" WHEN 'interested' THEN 'preferred' WHEN 'blocked' THEN 'excluded' ELSE "preference" END WHERE "preference" IN ('interested', 'blocked');

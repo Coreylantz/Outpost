@@ -1,6 +1,6 @@
 # Employer service V1 · In review
 
-I want to see who is hiring, prioritize employers I like and avoid employers or broad industries I block.
+I want to see who is hiring, prioritize employers I like and avoid employers or broad industries I exclude.
 
 ## Agent handoff
 
@@ -36,8 +36,8 @@ Checked against the [FreeHire OpenAPI schema](https://freehire.me/openapi.yaml) 
 
 Employers do not depend on FreeHire. Each provider’s own employer ID is stored as an alias such as `FreeHire:opentable`, so another provider can name the same employer differently. A provider adapter maps its records to neutral facts: website, overview, types, industries and a suggested logo. The employer service validates and stores them with their source. Adding a provider means adding one adapter. Search results carry no website or logo, so the FreeHire adapter makes a company lookup and a job lookup. FreeHire industries are already a flat list, for example `software-development` and `defense`. Its company website is the provider's record, not proof of ownership. Manually saved roles have no provider slug, so they cannot be enriched until a search finds the same employer.
 
-Keep the service inside the Node API. Share validated contracts with the web app and MCP. Use three new tables and the existing opportunity-to-job link. Keep industries broad and flat. A Defence block applies to known classifications. It cannot establish whether a software firm has defence contracts. Leave unknowns visible for personal research.
+Keep the service inside the Node API. Share validated contracts with the web app and MCP. Use three new tables and the existing opportunity-to-job link. Keep industries broad and flat. A Defence exclusion applies to known classifications. It cannot establish whether a software firm has defence contracts. Leave unknowns visible for personal research.
 
-Run `pnpm db:migrate` after pulling. On its next start the API links existing roles to employers and turns name exclusions for known employers into blocks.
+Run `pnpm db:migrate` after pulling. On its next start the API links existing roles to employers and turns name exclusions for known employers into employer exclusions.
 
 Use fixtures and prove each test fails for the intended reason before implementing. Run the repository checks in AGENTS.md, including migration and browser coverage where relevant. Update tickets with verified results and outstanding checks. Record consequential decisions separately. No website crawling, AI, scheduled enrichment or new infrastructure.

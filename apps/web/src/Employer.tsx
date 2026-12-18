@@ -14,8 +14,8 @@ import { useLoader } from "./useLoader";
 const jsonHeaders = { "Content-Type": "application/json" };
 const choiceLabels: Record<Choice, string> = {
   neutral: "Neutral",
-  interested: "Interested",
-  blocked: "Blocked",
+  preferred: "Preferred",
+  excluded: "Excluded",
 };
 const reviewLabels: Record<string, string> = {
   unread: "New",
@@ -51,7 +51,7 @@ function effectText({ preference, cause }: EmployerView["effective"]) {
     return (
       choiceLabels[preference] +
       " because you " +
-      (preference === "blocked" ? "blocked " : "are interested in ") +
+      (preference === "excluded" ? "excluded " : "prefer ") +
       cause
     );
   return choiceLabels[preference] + " · your choice";
@@ -160,7 +160,7 @@ export function EmployerPage({ id }: { id: string }) {
         ))}
       </fieldset>
       <p className="hint">
-        Any block wins, then any interest. Preferences stay private and only affect your
+        Any exclusion wins, then any preference. Preferences stay private and only affect your
         recommendations.
       </p>
       {saving && <p role="status">Saving…</p>}

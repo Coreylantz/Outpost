@@ -44,10 +44,11 @@ export async function saveProfile(db: Database, preferences: Preferences) {
           inArray(opportunities.availability, ["open", "unknown"]),
         ),
       );
-    const { blocked } = await employerChoices(tx);
+    const { isExcluded } = await employerChoices(tx);
     const ids = candidates
       .filter(
-        ({ role, employerId }) => !blocked(employerId, role.company) && matches(role, preferences),
+        ({ role, employerId }) =>
+          !isExcluded(employerId, role.company) && matches(role, preferences),
       )
       .map((row) => row.id);
     if (ids.length)
@@ -165,11 +166,11 @@ export async function runDiscovery(
     }
     if (!failed && found.length) {
       const index = await lockedIndex(tx, found);
-      // Skip known blocks before storing roles or making any follow-up request.
-      const { blocked } = await employerChoices(tx);
+      // Skip known exclusions before storing roles or making any follow-up request.
+      const { isExcluded } = await employerChoices(tx);
       for (const role of found) {
         const employer = { found: await findEmployer(tx, role) };
-        if (blocked(employer.found, role.company)) {
+        if (isExcluded(employer.found, role.company)) {
           counts.excluded++;
           continue;
         }

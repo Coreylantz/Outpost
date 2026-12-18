@@ -227,16 +227,16 @@ export type RunCounts = Record<
 
 export const employersPath = "/api/employers";
 export const industriesPath = "/api/industries";
-export const choices = ["neutral", "interested", "blocked"] as const;
+export const choices = ["neutral", "preferred", "excluded"] as const;
 export type Choice = (typeof choices)[number];
 export const preferenceUpdate = z.strictObject({ preference: z.enum(choices) });
 export const employerPage = "/employers/";
-// Any block wins, then any interest. The cause names an inherited industry, or null for my own choice.
+// Any exclusion wins, then any preference. The cause names an inherited industry, or null for my own choice.
 export function effectivePreference(
   own: Choice,
   industries: { name: string; preference: Choice }[],
 ) {
-  for (const choice of ["blocked", "interested"] as const) {
+  for (const choice of ["excluded", "preferred"] as const) {
     if (own === choice) return { preference: choice, cause: null };
     const industry = industries.find((item) => item.preference === choice);
     if (industry) return { preference: choice, cause: industry.name };

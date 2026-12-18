@@ -139,7 +139,7 @@ async function create(tx: Transaction, name: string) {
 }
 
 // Roles stored before employers existed are linked at startup. Afterwards, a name
-// exclusion that matches exactly one employer becomes that employer's block.
+// exclusion that matches exactly one employer becomes that employer's exclusion.
 export async function linkEmployers(db: Database) {
   await db.transaction(async (tx) => {
     const rows = await tx.select().from(opportunities).where(isNull(opportunities.employerId));
@@ -150,16 +150,16 @@ export async function linkEmployers(db: Database) {
     }
     const single = sql`(select key from employers group by key having count(*) = 1)`;
     await tx.execute(
-      sql`update employers set preference = 'blocked' from excluded_companies where employers.key = excluded_companies.key and employers.key in ${single}`,
+      sql`update employers set preference = 'excluded' from excluded_companies where employers.key = excluded_companies.key and employers.key in ${single}`,
     );
     await tx.execute(
-      sql`delete from excluded_companies where key in ${single} and key in (select key from employers where preference = 'blocked')`,
+      sql`delete from excluded_companies where key in ${single} and key in (select key from employers where preference = 'excluded')`,
     );
   });
 }
 
 // Effective choices for employers affected by any preference or a name exclusion.
-// A name exclusion blocks every employer with that name until it becomes an employer block.
+// A name exclusion excludes every employer with that name until it becomes an employer exclusion.
 export async function employerChoices(db: Pick<Database, "select">) {
   const excluded = new Set((await db.select().from(excludedCompanies)).map((row) => row.key));
   const rows = await db
@@ -187,7 +187,7 @@ export async function employerChoices(db: Pick<Database, "select">) {
   for (const { id, key, own, name, preference } of rows) {
     const entry = grouped.get(id) ?? {
       key,
-      own: excluded.has(key) ? "blocked" : own,
+      own: excluded.has(key) ? "excluded" : own,
       industries: [],
     };
     if (name && preference) entry.industries.push({ name, preference });
@@ -198,9 +198,9 @@ export async function employerChoices(db: Pick<Database, "select">) {
     byId.set(id, effectivePreference(own, classified).preference);
   // A known employer is judged by its own choices. A role without one is checked only
   // against name exclusions, never another employer's choices.
-  const blocked = (employerId: string | null | undefined, company: string) =>
-    employerId ? byId.get(employerId) === "blocked" : excluded.has(companyName(company));
-  return { byId, blocked };
+  const isExcluded = (employerId: string | null | undefined, company: string) =>
+    employerId ? byId.get(employerId) === "excluded" : excluded.has(companyName(company));
+  return { byId, isExcluded };
 }
 
 export async function employerProfile(db: Pick<Database, "select">, id: string) {
@@ -238,7 +238,7 @@ export async function employerProfile(db: Pick<Database, "select">, id: string) 
   return {
     ...visible,
     hasLogo: Boolean(logo),
-    effective: effectivePreference(excluded ? "blocked" : employer.preference, classified),
+    effective: effectivePreference(excluded ? "excluded" : employer.preference, classified),
     industries: classified,
     roles,
   };

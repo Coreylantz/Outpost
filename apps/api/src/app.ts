@@ -92,14 +92,14 @@ export function createApp(db: ReturnType<typeof connect>) {
   app.get(integrationsPath, async (_req, res) => {
     res.json(await settings());
   });
-  // Exclusions are name rows plus blocked employers, so JH-18 clients keep working.
+  // Exclusions are name rows plus excluded employers, so JH-18 clients keep working.
   async function listExclusions() {
     const names = await db.select().from(excludedCompanies);
-    const blocked = await db
+    const excludedEmployers = await db
       .select({ key: employers.key, company: employers.name })
       .from(employers)
-      .where(eq(employers.preference, "blocked"));
-    return [...names, ...blocked]
+      .where(eq(employers.preference, "excluded"));
+    return [...names, ...excludedEmployers]
       .sort((a, b) => a.key.localeCompare(b.key))
       .map((row) => row.company);
   }
@@ -137,7 +137,7 @@ export function createApp(db: ReturnType<typeof connect>) {
     if (excluded) {
       const [employer] = await db
         .update(employers)
-        .set({ preference: "blocked" })
+        .set({ preference: "excluded" })
         .where(known)
         .returning();
       if (!employer)
@@ -146,7 +146,7 @@ export function createApp(db: ReturnType<typeof connect>) {
       await db
         .update(employers)
         .set({ preference: "neutral" })
-        .where(and(known, eq(employers.preference, "blocked")));
+        .where(and(known, eq(employers.preference, "excluded")));
       await db.delete(excludedCompanies).where(eq(excludedCompanies.key, key));
     }
     return res.json(await listExclusions());

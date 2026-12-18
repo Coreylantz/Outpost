@@ -71,11 +71,11 @@ function present(row: Opportunity, p?: Preferences, choices = new Map<string, Ch
 function score(item: ReturnType<typeof present>) {
   return item.matchedKeywords.length + item.matchedPreferences.length;
 }
-const interested = (item: ReturnType<typeof present>) =>
-  Number(item.employerPreference === "interested");
+const preferred = (item: ReturnType<typeof present>) =>
+  Number(item.employerPreference === "preferred");
 async function inbox(db: Database, all = false) {
   const p = await profile(db);
-  const { byId, blocked } = await employerChoices(db);
+  const { byId, isExcluded } = await employerChoices(db);
   const visible = and(
     eq(opportunities.review, "unread"),
     inArray(opportunities.availability, ["open", "unknown"]),
@@ -91,14 +91,14 @@ async function inbox(db: Database, all = false) {
         (row) =>
           all ||
           row.sources.some((source) => source !== "FreeHire") ||
-          (!blocked(row.employerId, row.role.company) &&
+          (!isExcluded(row.employerId, row.role.company) &&
             p &&
             matches(row.role, p) &&
             row.qualifiedAt),
       )
       .map((row) => present(row, p ?? undefined, byId))
-      // Interested employers come first among eligible matches.
-      .sort((a, b) => interested(b) - interested(a) || score(b) - score(a))
+      // Preferred employers come first among eligible matches.
+      .sort((a, b) => preferred(b) - preferred(a) || score(b) - score(a))
   );
 }
 export function discoveryRoutes(app: Express, db: Database) {

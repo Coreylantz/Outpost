@@ -18,12 +18,12 @@ const employer: EmployerView = {
   id: crypto.randomUUID(),
   name: "Northwind",
   domain: null,
-  preference: "interested",
+  preference: "preferred",
   profile: { overview: { value: "Tools for builders", source, retrievedAt } },
   hasLogo: false,
-  effective: { preference: "blocked", cause: "Defense" },
+  effective: { preference: "excluded", cause: "Defense" },
   industries: [
-    { id: crypto.randomUUID(), name: "Defense", preference: "blocked", source, retrievedAt },
+    { id: crypto.randomUUID(), name: "Defense", preference: "excluded", source, retrievedAt },
   ],
   roles: [
     {
@@ -61,11 +61,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("Given an employer with an inherited block, When I open its profile, Then I see sources, unknowns, roles and why it is blocked", async () => {
+it("Given an employer with an inherited exclusion, When I open its profile, Then I see sources, unknowns, roles and why it is excluded", async () => {
   open(vi.fn(async () => Response.json(employer)));
   expect(await screen.findByRole("heading", { level: 1, name: "Northwind" })).toBeVisible();
-  expect(screen.getByText("Blocked because you blocked Defense")).toBeVisible();
-  expect(screen.getByRole("radio", { name: "Interested" })).toBeChecked();
+  expect(screen.getByText("Excluded because you excluded Defense")).toBeVisible();
+  expect(screen.getByRole("radio", { name: "Preferred" })).toBeChecked();
   expect(screen.getByText("Tools for builders")).toBeVisible();
   expect(screen.getAllByRole("link", { name: "freehire.me" }).at(first)).toHaveAttribute(
     "href",
@@ -77,8 +77,8 @@ it("Given an employer with an inherited block, When I open its profile, Then I s
   expect(screen.getByText("N", { selector: ".initial" })).toBeInTheDocument();
 });
 
-it("Given an inherited block, When I clear the industry block, Then the profile reloads with my own choice", async () => {
-  const cleared = { ...employer, effective: { preference: "interested", cause: null } };
+it("Given an inherited exclusion, When I clear the industry exclusion, Then the profile reloads with my own choice", async () => {
+  const cleared = { ...employer, effective: { preference: "preferred", cause: null } };
   const fetcher = vi
     .fn()
     .mockResolvedValueOnce(Response.json(employer))
@@ -86,7 +86,7 @@ it("Given an inherited block, When I clear the industry block, Then the profile 
     .mockResolvedValue(Response.json(cleared));
   const user = open(fetcher);
   await user.selectOptions(await screen.findByLabelText("Preference for Defense"), "neutral");
-  expect(await screen.findByText("Interested · your choice")).toBeVisible();
+  expect(await screen.findByText("Preferred · your choice")).toBeVisible();
   expect(fetcher).toHaveBeenCalledWith(
     defensePath,
     expect.objectContaining({ method: "PATCH", body: JSON.stringify({ preference: "neutral" }) }),

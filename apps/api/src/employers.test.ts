@@ -265,29 +265,29 @@ describe.runIf(databaseUrl)("employers", () => {
     return { path, defense: industriesPath + "/" + defense.id };
   }
 
-  it("Given an interested Software and Defense employer, When I block Defense, Then it is blocked until I clear the block", async () => {
+  it("Given a preferred Software and Defense employer, When I exclude Defense, Then it is excluded until I clear the exclusion", async () => {
     const { path, defense } = await classified();
-    await api.patch(path).send({ preference: "interested" }).expect(ok);
-    await api.patch(defense).send({ preference: "blocked" }).expect(ok);
+    await api.patch(path).send({ preference: "preferred" }).expect(ok);
+    await api.patch(defense).send({ preference: "excluded" }).expect(ok);
     expect((await api.get(path)).body).toMatchObject({
-      preference: "interested",
-      effective: { preference: "blocked", cause: "Defense" },
+      preference: "preferred",
+      effective: { preference: "excluded", cause: "Defense" },
       industries: expect.arrayContaining([
-        expect.objectContaining({ name: "Defense", preference: "blocked" }),
+        expect.objectContaining({ name: "Defense", preference: "excluded" }),
       ]),
     });
     await api.patch(defense).send({ preference: "neutral" }).expect(ok);
-    expect((await api.get(path)).body.effective).toEqual({ preference: "interested", cause: null });
+    expect((await api.get(path)).body.effective).toEqual({ preference: "preferred", cause: null });
     await api.patch(path).send({ preference: "maybe" }).expect(invalid);
   });
 
-  it("Given name exclusions, When the API starts, Then known employers become blocks and unknown names stay excluded", async () => {
+  it("Given name exclusions, When the API starts, Then known employers become excluded and unknown names stay name exclusions", async () => {
     const path = await discovered();
     await db.$client.query(
       "INSERT INTO excluded_companies VALUES ('northwind','Northwind'), ('elsewhere','Elsewhere')",
     );
     await linkEmployers(db);
-    expect((await api.get(path)).body.preference).toBe("blocked");
+    expect((await api.get(path)).body.preference).toBe("excluded");
     await api.get(exclusionsPath).expect(ok, ["Elsewhere", "Northwind"]);
     await api
       .patch(exclusionsPath)
@@ -296,7 +296,7 @@ describe.runIf(databaseUrl)("employers", () => {
     expect((await api.get(path)).body.preference).toBe("neutral");
   });
 
-  it("Given an interested employer, When I list recommendations, Then its roles come first", async () => {
+  it("Given a preferred employer, When I list recommendations, Then its roles come first", async () => {
     const other = {
       ...offer,
       company: "Contoso",
@@ -307,16 +307,16 @@ describe.runIf(databaseUrl)("employers", () => {
     const [first, second] = await api.get(opportunities).then((response) => response.body);
     await api
       .patch(employers + "/" + second.employerId)
-      .send({ preference: "interested" })
+      .send({ preference: "preferred" })
       .expect(ok);
     const [top, next] = (await api.get(opportunities)).body;
     expect([top.company, next.company]).toEqual([second.company, first.company]);
-    expect(top.employerPreference).toBe("interested");
+    expect(top.employerPreference).toBe("preferred");
   });
 
-  it("Given a blocked industry, When I search again, Then its employers are skipped and clearing the block restores them unread", async () => {
+  it("Given an excluded industry, When I search again, Then its employers are skipped and clearing the exclusion restores them unread", async () => {
     const { defense } = await classified();
-    await api.patch(defense).send({ preference: "blocked" }).expect(ok);
+    await api.patch(defense).send({ preference: "excluded" }).expect(ok);
     expect(await api.get(opportunities).then((response) => response.body)).toEqual([]);
     await search(offer, {
       ...offer,
@@ -359,7 +359,7 @@ describe.runIf(databaseUrl)("employers", () => {
     expect(fourth).not.toBe(first);
   });
 
-  it("Given two same-name employers with different provider IDs, When both are discovered, Then they stay separate and a block on one leaves the other", async () => {
+  it("Given two same-name employers with different provider IDs, When both are discovered, Then they stay separate and excluding one leaves the other", async () => {
     const canada = { ...offer, company_slug: "northwind-ca" };
     const states = {
       ...offer,
@@ -374,7 +374,7 @@ describe.runIf(databaseUrl)("employers", () => {
     const [first] = rows;
     await api
       .patch(employers + "/" + first.employerId)
-      .send({ preference: "blocked" })
+      .send({ preference: "excluded" })
       .expect(ok);
     const visible = (await api.get(opportunities)).body;
     expect(visible.map((row: { employerId: string }) => row.employerId)).not.toContain(
@@ -388,7 +388,7 @@ describe.runIf(databaseUrl)("employers", () => {
     expect(unnamed.body.employerId).toBeNull();
   });
 
-  it("Given an exclusion saved before employers existed, When the API first starts, Then the new employer shows as blocked", async () => {
+  it("Given an exclusion saved before employers existed, When the API first starts, Then the new employer shows as excluded", async () => {
     await api.post(imports).send({ text: "Engineer\nNorthwind\nBuild tools" }).expect(ok);
     await db.$client.query(
       "UPDATE opportunities SET employer_id=NULL; DELETE FROM employers; INSERT INTO excluded_companies VALUES ('northwind','Northwind')",
@@ -396,8 +396,8 @@ describe.runIf(databaseUrl)("employers", () => {
     await linkEmployers(db);
     const [{ employerId }] = await all();
     expect((await api.get(employers + "/" + employerId)).body).toMatchObject({
-      preference: "blocked",
-      effective: { preference: "blocked" },
+      preference: "excluded",
+      effective: { preference: "excluded" },
     });
     await api.get(exclusionsPath).expect(ok, ["Northwind"]);
   });
@@ -413,14 +413,14 @@ describe.runIf(databaseUrl)("employers", () => {
       .expect(ok);
   });
 
-  it("Given a name exclusion, When a new employer with that name appears and I choose neutral, Then it is no longer blocked", async () => {
+  it("Given a name exclusion, When a new employer with that name appears and I choose neutral, Then it is no longer excluded", async () => {
     await api.patch(exclusionsPath).send({ company: "Northwind", excluded: true }).expect(ok);
     const imported = await api
       .post(imports)
       .send({ text: "Engineer\nNorthwind\nBuild tools" })
       .expect(ok);
     const path = employers + "/" + imported.body.employerId;
-    expect((await api.get(path)).body.effective.preference).toBe("blocked");
+    expect((await api.get(path)).body.effective.preference).toBe("excluded");
     await api.patch(path).send({ preference: "neutral" }).expect(ok);
     expect((await api.get(path)).body.effective.preference).toBe("neutral");
     await api.get(exclusionsPath).expect(ok, []);
@@ -459,7 +459,7 @@ describe.runIf(databaseUrl)("employers", () => {
 
   it("Given a same-name employer with another sourced domain, When a role reports a different domain, Then a new neutral employer is created", async () => {
     const [first] = await resolve(role("Northwind"));
-    await db.$client.query("UPDATE employers SET preference='blocked' WHERE id=$1", [first]);
+    await db.$client.query("UPDATE employers SET preference='excluded' WHERE id=$1", [first]);
     await setDomain(first, "northwind.example");
     const [other] = await resolve(role("Northwind", { employerDomain: "northwind.test" }));
     expect(other).toBeTruthy();
@@ -500,7 +500,7 @@ describe.runIf(databaseUrl)("employers", () => {
     expect(body.domain).toBe("northwind.example");
   });
 
-  it("Given two same-name employers and one is blocked, When a role gives only that name, Then it stays unresolved and is not blocked", async () => {
+  it("Given two same-name employers and one is excluded, When a role gives only that name, Then it stays unresolved and is not excluded", async () => {
     const canada = { ...offer, company_slug: "northwind-ca" };
     const states = {
       ...offer,
@@ -509,10 +509,10 @@ describe.runIf(databaseUrl)("employers", () => {
       title: "Staff Frontend Engineer",
     };
     await search(canada, states);
-    const [blocked] = await all();
+    const [excludedEmployer] = await all();
     await api
-      .patch(employers + "/" + blocked.employerId)
-      .send({ preference: "blocked" })
+      .patch(employers + "/" + excludedEmployer.employerId)
+      .send({ preference: "excluded" })
       .expect(ok);
     const anonymous = {
       ...offer,
@@ -529,12 +529,12 @@ describe.runIf(databaseUrl)("employers", () => {
     expect(unresolved.employerId).toBeNull();
   });
 
-  it("Given a blocked employer, When a different employer with the same name is discovered, Then it is recommended as a new neutral employer", async () => {
+  it("Given an excluded employer, When a different employer with the same name is discovered, Then it is recommended as a new neutral employer", async () => {
     await search({ ...offer, company_slug: "northwind-ca" });
     const [first] = await all();
     await api
       .patch(employers + "/" + first.employerId)
-      .send({ preference: "blocked" })
+      .send({ preference: "excluded" })
       .expect(ok);
     await search({
       ...offer,
@@ -561,7 +561,7 @@ describe.runIf(databaseUrl)("employers", () => {
     const [original] = await all();
     await db.$client.query("UPDATE opportunities SET employer_id=$1", [original.employerId]);
     await db.$client.query("DELETE FROM employers WHERE id<>$1", [original.employerId]);
-    await db.$client.query("UPDATE employers SET identities='{}', preference='interested'");
+    await db.$client.query("UPDATE employers SET identities='{}', preference='preferred'");
     await search(canada, states);
     const rows = await all();
     const byTitle = (title: string) => rows.find((row: { title: string }) => row.title === title);
@@ -570,7 +570,7 @@ describe.runIf(databaseUrl)("employers", () => {
     expect(moved).toBeTruthy();
     expect(moved).not.toBe(original.employerId);
     expect((await api.get(employers + "/" + original.employerId)).body.preference).toBe(
-      "interested",
+      "preferred",
     );
     expect((await api.get(employers + "/" + moved)).body.preference).toBe("neutral");
   });
