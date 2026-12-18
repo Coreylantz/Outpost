@@ -169,7 +169,7 @@ export async function runDiscovery(
       // Skip known exclusions before storing roles or making any follow-up request.
       const { isExcluded } = await employerChoices(tx);
       for (const role of found) {
-        const employer = { found: await findEmployer(tx, role) };
+        const employer = await findEmployer(tx, role);
         if (isExcluded(employer.found, role.company)) {
           counts.excluded++;
           continue;

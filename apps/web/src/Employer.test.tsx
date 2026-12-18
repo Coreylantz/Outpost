@@ -66,6 +66,7 @@ it("Given an employer with an inherited exclusion, When I open its profile, Then
   expect(await screen.findByRole("heading", { level: 1, name: "Northwind" })).toBeVisible();
   expect(screen.getByText("Excluded because you excluded Defense")).toBeVisible();
   expect(screen.getByRole("radio", { name: "Preferred" })).toBeChecked();
+  expect(screen.getByRole("radio", { name: "No preference" })).not.toBeChecked();
   expect(screen.getByText("Tools for builders")).toBeVisible();
   expect(screen.getAllByRole("link", { name: "freehire.me" }).at(first)).toHaveAttribute(
     "href",

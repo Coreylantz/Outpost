@@ -15,7 +15,7 @@ import {
   type Role,
 } from "@job-hunter/contracts";
 import { createApp } from "./app";
-import { linkEmployers, resolveEmployer } from "./employer";
+import { linkEmployers, relinkEmployer, resolveEmployer } from "./employer";
 
 // Logos arrive through the same guarded downloader as direct imports.
 const logoReply = vi.hoisted(() => ({ type: "image/webp", body: Buffer.from("RIFF") }));
@@ -439,58 +439,113 @@ describe.runIf(databaseUrl)("employers", () => {
       for (const item of roles) ids.push(await resolveEmployer(tx, item));
       return ids;
     });
-  const setDomain = (id: string | null | undefined, domain: string) =>
-    db.$client.query("UPDATE employers SET domain=$2 WHERE id=$1", [id, domain]);
+  // Relink roles in order, each from the employer the previous step left it on.
+  const relink = (known: string | null | undefined, ...roles: Role[]) =>
+    db.transaction(async (tx) => {
+      const ids = [];
+      for (const item of roles) ids.push((known = await relinkEmployer(tx, known, item)));
+      return ids;
+    });
   const ref = (id: string) => ({ provider: "FreeHire" as const, id });
+  const domainOf = async (id: string | null | undefined) =>
+    (await api.get(employers + "/" + id)).body.domain;
+
+  it("Given a role with a sourced domain, When it resolves to a new or existing employer, Then the employer keeps that domain and later roles with it share the employer", async () => {
+    const [created] = await resolve(role("Northwind", { employerDomain: "northwind.example" }));
+    expect(await domainOf(created)).toBe("northwind.example");
+    const [named, renamed] = await resolve(
+      role("Contoso"),
+      role("Contoso Labs", { employerDomain: "contoso.example" }),
+    );
+    expect(renamed).not.toBe(named);
+    const [found] = await resolve(role("Contoso", { employerDomain: "contoso.example" }));
+    expect(found).toBe(renamed);
+    const [byName] = await resolve(role("NW Labs", { employerDomain: "northwind.example" }));
+    expect(byName).toBe(created);
+  });
 
   it("Given an employer with a sourced domain, When a role shares that domain with a different provider ID, Then it is the same employer", async () => {
-    const [first] = await resolve(role("Northwind", { employerRef: ref("northwind-old") }));
-    await setDomain(first, "northwind.example");
-    const [second] = await resolve(
+    const [first, second, again] = await resolve(
+      role("Northwind", { employerRef: ref("northwind-old"), employerDomain: "northwind.example" }),
       role("Northwind Group", {
         employerRef: ref("northwind"),
         employerDomain: "northwind.example",
       }),
+      role("Anything", { employerRef: ref("northwind") }),
     );
     expect(second).toBe(first);
-    const [again] = await resolve(role("Anything", { employerRef: ref("northwind") }));
     expect(again).toBe(first);
   });
 
-  it("Given a same-name employer with another sourced domain, When a role reports a different domain, Then a new neutral employer is created", async () => {
-    const [first] = await resolve(role("Northwind"));
-    await db.$client.query("UPDATE employers SET preference='excluded' WHERE id=$1", [first]);
-    await setDomain(first, "northwind.example");
+  it("Given an excluded employer with a sourced domain, When a same-name role reports a different domain, Then a new neutral employer is created", async () => {
+    const [first] = await resolve(role("Northwind", { employerDomain: "northwind.example" }));
+    await api
+      .patch(employers + "/" + first)
+      .send({ preference: "excluded" })
+      .expect(ok);
     const [other] = await resolve(role("Northwind", { employerDomain: "northwind.test" }));
     expect(other).toBeTruthy();
     expect(other).not.toBe(first);
     expect((await api.get(employers + "/" + other)).body.preference).toBe("neutral");
+    expect(await domainOf(other)).toBe("northwind.test");
   });
 
   it("Given a provider ID and a domain that point to different employers, When a role carries both, Then it stays unresolved", async () => {
-    const [byId, byDomain] = await resolve(
+    const [byId, byDomain, conflicting] = await resolve(
       role("Northwind", { employerRef: ref("northwind") }),
-      role("Contoso"),
-    );
-    await setDomain(byDomain, "contoso.example");
-    expect(byId).not.toBe(byDomain);
-    const [conflicting] = await resolve(
+      role("Contoso", { employerDomain: "contoso.example" }),
       role("Northwind", { employerRef: ref("northwind"), employerDomain: "contoso.example" }),
     );
+    expect(byId).not.toBe(byDomain);
     expect(conflicting).toBeNull();
   });
 
-  it("Given two employers whose profiles report the same domain, When a role reports that domain, Then the domain is evidence, not ownership, and the role stays unresolved", async () => {
-    const [first, second] = await resolve(role("Northwind"), role("Northwind Holdings"));
-    await setDomain(first, "northwind.example");
-    await setDomain(second, "northwind.example");
+  it("Given a role linked by name, When it returns with a provider ID that names another employer, Then it moves to that employer", async () => {
+    const [merged, holder] = await resolve(
+      role("Northwind"),
+      role("Northwind US", { employerRef: ref("northwind-us") }),
+    );
+    const [moved] = await relink(merged, role("Northwind", { employerRef: ref("northwind-us") }));
+    expect(moved).toBe(holder);
+  });
+
+  it("Given a role linked to an employer, When it returns with a domain that conflicts with the employer's, Then it leaves that employer", async () => {
+    const [linked] = await resolve(
+      role("Northwind", { employerRef: ref("northwind-ca"), employerDomain: "northwind.ca" }),
+    );
+    const [kept, conflicting, other] = await relink(
+      linked,
+      role("Northwind"),
+      role("Northwind", { employerRef: ref("northwind-ca"), employerDomain: "northwind.us" }),
+      role("Northwind", { employerDomain: "northwind.us" }),
+    );
+    expect(kept).toBe(linked);
+    expect(conflicting).toBeNull();
+    expect(other).toBeTruthy();
+    expect(other).not.toBe(linked);
+  });
+
+  it("Given a role linked by name, When it returns with a domain, Then its employer keeps that domain", async () => {
+    const [linked] = await resolve(role("Northwind"));
+    await relink(linked, role("Northwind", { employerDomain: "northwind.example" }));
+    expect(await domainOf(linked)).toBe("northwind.example");
+  });
+
+  it("Given two employers whose sources report the same domain, When a role reports that domain, Then the domain is evidence, not ownership, and the role stays unresolved", async () => {
+    await resolve(role("Contoso", { employerDomain: "northwind.example" }));
+    const path = await discovered();
+    vi.stubGlobal("fetch", provider(logoUrl));
+    const { body } = await api
+      .post(path + "/refresh")
+      .send({})
+      .expect(ok);
+    expect(body.domain).toBe("northwind.example");
     const [shared] = await resolve(role("NW", { employerDomain: "northwind.example" }));
     expect(shared).toBeNull();
   });
 
   it("Given a refreshed profile, When another employer already reports its website domain, Then the profile still keeps that sourced domain", async () => {
-    const [other] = await resolve(role("Contoso"));
-    await setDomain(other, "northwind.example");
+    await resolve(role("Contoso", { employerDomain: "northwind.example" }));
     const path = await discovered();
     vi.stubGlobal("fetch", provider(logoUrl));
     const { body } = await api

@@ -60,10 +60,11 @@ function fits(employer: Evidence, role: Role) {
 const evidence = { id: employers.id, domain: employers.domain, identities: employers.identities };
 
 // Identify an employer from a sourced domain, then a provider's own ID, then a name that fits
-// exactly one employer. Posting URLs never identify an employer. Returns an ID, undefined when
-// a new employer is appropriate, or null when the evidence is ambiguous or conflicts.
+// exactly one employer. Posting URLs never identify an employer. `found` is an ID, undefined
+// when a new employer is appropriate, or null when the evidence is ambiguous or conflicts.
+// `decisive` means a recruiter flag, domain or ID settled it, so no earlier link can override it.
 export async function findEmployer(tx: Transaction, role: Role) {
-  if (role.viaRecruiter) return null;
+  if (role.viaRecruiter) return { found: null, decisive: true };
   const { employerDomain: domain, employerRef: ref } = role;
   const byDomain = domain
     ? await tx.select(evidence).from(employers).where(eq(employers.domain, domain))
@@ -75,59 +76,68 @@ export async function findEmployer(tx: Transaction, role: Role) {
         .where(arrayContains(employers.identities, [alias(ref)]))
     : [];
   const [sameDomain, otherDomain] = byDomain;
-  if (otherDomain) return null;
-  if (sameDomain && byId && sameDomain.id !== byId.id) return null;
-  if (sameDomain) return sameDomain.id;
-  if (byId) return fits(byId, role) ? byId.id : null;
+  const decided = (found: string | null) => ({ found, decisive: true });
+  if (otherDomain) return decided(null);
+  if (sameDomain && byId && sameDomain.id !== byId.id) return decided(null);
+  if (sameDomain) return decided(sameDomain.id);
+  if (byId) return decided(fits(byId, role) ? byId.id : null);
   const named = await tx
     .select(evidence)
     .from(employers)
     .where(eq(employers.key, companyName(role.company)));
   const [match, other] = named.filter((employer) => fits(employer, role));
-  if (other) return null;
-  return match?.id;
+  return { found: other ? null : match?.id, decisive: false };
 }
 
 // A lookup already made for this role in the same transaction.
-export type Lookup = { found: Awaited<ReturnType<typeof findEmployer>> };
+export type Lookup = Awaited<ReturnType<typeof findEmployer>>;
+
 // Callers hold the identity lock, so a new employer cannot be created twice.
 // A new employer starts neutral and never inherits another employer's choices.
 export async function resolveEmployer(tx: Transaction, role: Role, lookup?: Lookup) {
-  const { found } = lookup ?? { found: await findEmployer(tx, role) };
+  const { found } = lookup ?? (await findEmployer(tx, role));
   if (found === null) return null;
-  const id = found ?? (await create(tx, role.company));
-  if (role.employerRef) await attachAlias(tx, id, role.employerRef);
-  return id;
+  return keepEvidence(tx, found ?? (await create(tx, role.company)), role);
 }
 
-// Keep the role on its employer while the evidence fits. Otherwise resolve it again, which
-// splits roles that were merged by name before provider IDs were kept.
+// A role keeps its employer unless a domain or ID decides otherwise, or the employer's evidence
+// no longer fits. This splits roles merged by name before identities were kept.
 export async function relinkEmployer(
   tx: Transaction,
   known: string | null | undefined,
   role: Role,
   lookup?: Lookup,
 ) {
+  const match = lookup ?? (await findEmployer(tx, role));
+  if (match.decisive) return resolveEmployer(tx, role, match);
   const [employer] = known
     ? await tx.select(evidence).from(employers).where(eq(employers.id, known))
     : [];
-  if (!employer || !fits(employer, role)) return resolveEmployer(tx, role, lookup);
-  if (role.employerRef) await attachAlias(tx, employer.id, role.employerRef);
-  return employer.id;
+  if (!employer || !fits(employer, role)) return resolveEmployer(tx, role, match);
+  return keepEvidence(tx, employer.id, role);
 }
 
-// Keep a provider's ID unless it already names another employer.
-async function attachAlias(tx: Transaction, id: string, ref: EmployerRef) {
-  const known = alias(ref);
-  await tx
-    .update(employers)
-    .set({ identities: sql`array_append(${employers.identities}, ${known})` })
-    .where(
-      and(
-        eq(employers.id, id),
-        sql`not exists (select 1 from employers holder where ${known} = any(holder.identities))`,
-      ),
-    );
+// Keep a role's sourced domain and provider ID on its employer. A domain fills only an empty
+// one, and an ID is kept unless it already names another employer.
+async function keepEvidence(tx: Transaction, id: string, { employerDomain, employerRef }: Role) {
+  if (employerDomain)
+    await tx
+      .update(employers)
+      .set({ domain: employerDomain })
+      .where(and(eq(employers.id, id), isNull(employers.domain)));
+  if (employerRef) {
+    const known = alias(employerRef);
+    await tx
+      .update(employers)
+      .set({ identities: sql`array_append(${employers.identities}, ${known})` })
+      .where(
+        and(
+          eq(employers.id, id),
+          sql`not exists (select 1 from employers holder where ${known} = any(holder.identities))`,
+        ),
+      );
+  }
+  return id;
 }
 
 async function create(tx: Transaction, name: string) {

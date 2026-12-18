@@ -13,7 +13,7 @@ import { useLoader } from "./useLoader";
 
 const jsonHeaders = { "Content-Type": "application/json" };
 const choiceLabels: Record<Choice, string> = {
-  neutral: "Neutral",
+  neutral: "No preference",
   preferred: "Preferred",
   excluded: "Excluded",
 };

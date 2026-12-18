@@ -29,7 +29,7 @@ test("Given a tracked employer, When I exclude it with the keyboard and reload, 
     await expect(page.getByText("Frontend Engineer")).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
-    const neutral = page.getByRole("radio", { name: "Neutral" });
+    const neutral = page.getByRole("radio", { name: "No preference" });
     await neutral.focus();
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
@@ -39,7 +39,8 @@ test("Given a tracked employer, When I exclude it with the keyboard and reload, 
 
     await page.getByRole("radio", { name: "Excluded" }).focus();
     await page.keyboard.press("ArrowDown");
-    await expect(page.getByText("No preference")).toBeVisible();
+    await expect(neutral).toBeChecked();
+    await expect(page.getByText("Excluded · your choice")).toBeHidden();
     await expect(page).toHaveURL(employerPage + saved.employerId);
   } finally {
     await db.delete(jobs).where(eq(jobs.id, saved.id));
