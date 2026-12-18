@@ -1,14 +1,13 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
-import { apiPort } from "@job-hunter/contracts";
+import { local } from "../../local.config.ts";
 
-const host = "127.0.0.1";
-const proxy = { "/api": "http://" + host + ":" + apiPort };
+const host = local.app.hostname;
+const proxy = { "/api": local.apiOrigin };
 export default defineConfig({
-  define: { "process.env.JOB_HUNTER_API_PORT": JSON.stringify(String(apiPort)) },
-  server: { host, proxy, strictPort: true },
-  preview: { host, proxy, strictPort: true },
+  server: { host, port: Number(local.app.port), proxy, strictPort: true },
+  preview: { host, port: local.previewPort, proxy, strictPort: true },
   plugins: [
     react(),
     VitePWA({

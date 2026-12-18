@@ -1,3 +1,4 @@
+import { local } from "../../../local.config";
 import { companyName } from "./employer";
 import { normalize } from "./normalize";
 import express from "express";
@@ -9,7 +10,6 @@ import {
   discoveryBase,
   runsPath,
   openLink,
-  localOrigin,
   guardedId,
   integrationsPath,
   integrationUpdate,
@@ -42,18 +42,12 @@ const status = {
   manual: 422,
   internal: 500,
 };
-const origins = new Set([
-  "http://localhost:5173",
-  "http://127.0.0.1:5173",
-  "http://localhost:4173",
-  "http://127.0.0.1:4173",
-]);
+const origins = new Set([local.app.origin, local.previewOrigin]);
 
 export function createApp(db: ReturnType<typeof connect>) {
   const app = express();
   app.use((req, res, next) => {
-    if (req.hostname !== "127.0.0.1" && req.hostname !== "localhost")
-      return res.sendStatus(status.forbidden);
+    if (!local.localHosts.has(req.hostname)) return res.sendStatus(status.forbidden);
     const origin = req.get("origin");
     if (origin && !origins.has(origin)) return res.sendStatus(status.forbidden);
     res.set("Cache-Control", "no-store");
@@ -159,7 +153,7 @@ export function createApp(db: ReturnType<typeof connect>) {
       const [match] = await db.select().from(jobs).where(eq(jobs.url, target));
       return match && tracked(match);
     };
-    if (url.startsWith(localOrigin + opportunitiesPath + "/")) {
+    if (url.startsWith(opportunitiesPath + "/")) {
       const id = job.shape.id.safeParse(guardedId(url));
       if (!id.success || url !== openLink(id.data)) return res.sendStatus(status.invalid);
       const row = await review(db, id.data, "saved");

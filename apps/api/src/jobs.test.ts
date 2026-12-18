@@ -58,7 +58,7 @@ describe.runIf(databaseUrl)("job persistence", () => {
   it("imports a job from structured metadata and stores it", async () => {
     const { body } = await api.post(jobsPath).send({ url: importUrl }).expect(created);
     expect(job.parse(body)).toMatchObject({
-      url: expect.stringContaining("/open"),
+      url: jobsPath + "/" + body.id + "/open",
       source: "Direct",
       ...fields,
     });

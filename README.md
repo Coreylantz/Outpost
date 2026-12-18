@@ -72,7 +72,7 @@ Use the example credentials only for local development. Keep DATABASE_URL server
 
 ## Run locally
 
-Run `pnpm dev:api` and `pnpm dev:web` in separate terminals. If another worktree uses port 3001, export `JOB_HUNTER_API_PORT=3002` in both terminals and use that port for API links and Playwright. Open [Job tracker](http://127.0.0.1:5173). To try installation or offline behaviour, replace the web dev server with `pnpm build` followed by `pnpm --filter @job-hunter/web preview` and open [the built app](http://127.0.0.1:4173).
+Run `pnpm dev:api` and `pnpm dev:web` in separate terminals. The root `.env` sets `API_HOST` and `API_PORT` for the backend and `APP_ORIGIN` for the browser. Use a loopback HTTP origin with an explicit port and no trailing slash. Restart both servers after changes. Set `API_PORT=3002` if another worktree uses port 3001. The web app proxies relative `/api` links to that backend. Open [Job tracker](http://127.0.0.1:5173). To try installation or offline behaviour, replace the web dev server with `pnpm build` followed by `pnpm --filter @job-hunter/web preview` and open [the built app](http://127.0.0.1:4173).
 
 Optional `pnpm db:seed` inserts two real posting summaries from [Clio](https://www.clio.com/about/careers/job_posting-3-6783/) and [Atlassian](https://www.atlassian.com/company/careers/details/27184) into the Compose development database. Repeating it preserves existing rows. These are dated snapshots. Check availability on the employer site. To generate a migration after editing the schema, run `pnpm --filter @job-hunter/database exec drizzle-kit generate --dialect postgresql --schema ./schema.ts`, review the SQL and commit the migration.
 

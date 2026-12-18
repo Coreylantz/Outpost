@@ -2,12 +2,6 @@ import { z } from "zod";
 
 export const postingId = z.uuid();
 export const jobsPath = "/api/jobs";
-const defaultApiPort = 3001;
-const maxPort = 65535;
-const configuredPort = process.env.JOB_HUNTER_API_PORT;
-export const apiPort = configuredPort
-  ? z.coerce.number().int().positive().max(maxPort).parse(configuredPort)
-  : defaultApiPort;
 export const manualEntryCode = "MANUAL_ENTRY_REQUIRED";
 export function normalizeUrl(value: string) {
   const url = new URL(value);
@@ -71,10 +65,8 @@ export const posting = link.extend({
   company: label,
   description: z.string().trim().nonempty().max(maxDescriptionLength),
 });
-export const localOrigin = "http://127.0.0.1:" + apiPort;
 export const opportunitiesPath = "/api/opportunities";
-export const openLink = (id: string, path = opportunitiesPath) =>
-  localOrigin + path + "/" + id + "/open";
+export const openLink = (id: string, path = opportunitiesPath) => path + "/" + id + "/open";
 export function guardedId(value: string) {
   const idPosition = -2;
   const id = value.split("/").at(idPosition);
@@ -88,7 +80,7 @@ const guarded = z.string().refine(guardedId);
 const displayPosting = posting.extend({ url: z.union([link.shape.url, guarded]) });
 export const jobInput = z
   .union([link, displayPosting])
-  .refine(({ url }) => !url.startsWith(localOrigin + jobsPath + "/"));
+  .refine(({ url }) => !url.startsWith(jobsPath + "/"));
 export const stages = [
   "Saved",
   "Applied",
@@ -149,6 +141,7 @@ export const employerQuery = posting
 export type EmployerQuery = z.infer<typeof employerQuery>;
 export const employerResult = link.nullable();
 export function intermediary(url: string) {
+  if (guardedId(url)) return false;
   const { hostname, pathname } = new URL(url);
   if (hostname === "google.com" || hostname === "www.google.com")
     return pathname === "/search" || pathname === "/url";

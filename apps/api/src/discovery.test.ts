@@ -459,7 +459,7 @@ describe.runIf(databaseUrl)("saved discovery", () => {
       .send({})
       .expect(ok);
     expect(checked.body.availability).toBe("open");
-    expect(checked.body.url).toContain("/open");
+    expect(checked.body.url).toBe(path + "/open");
     await api.get(path + "/open").expect(gone);
     await api.get(opportunities).expect(ok, []);
     expect((await api.get(path)).body.availability).toBe("closed");

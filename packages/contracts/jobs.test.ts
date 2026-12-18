@@ -79,3 +79,17 @@ it("only accepts guarded opportunities as save inputs", () => {
   expect(jobInput.safeParse({ ...fields, url: openLink(id) }).success).toBe(true);
   expect(jobInput.safeParse({ ...fields, url: openLink(id, jobsPath) }).success).toBe(false);
 });
+
+it("returns only same-origin paths for guarded links and rejects lookalikes", () => {
+  const id = crypto.randomUUID();
+  const path = "/api/opportunities/" + id + "/open";
+  expect(openLink(id)).toBe(path);
+  expect(openLink(id, jobsPath)).toBe("/api/jobs/" + id + "/open");
+  expect(intermediary(path)).toBe(false);
+  for (const url of ["/" + path, path + "?redirect=evil", path + "/extra", "/api/jobs/bad/open"]) {
+    expect(
+      jobInput.safeParse({ url, title: "Developer", company: "Studio", description: "Build tools" })
+        .success,
+    ).toBe(false);
+  }
+});
