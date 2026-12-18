@@ -1,6 +1,7 @@
 import {
   effectivePreference,
   hiringPlatform,
+  siteDomain,
   type Choice,
   type EmployerRef,
   type EmployerProfile,
@@ -10,7 +11,6 @@ import {
 import {
   and,
   arrayContains,
-  not,
   employerIndustries,
   employers,
   eq,
@@ -23,7 +23,6 @@ import {
   opportunities,
   or,
   sql,
-  type SQL,
 } from "@job-hunter/database";
 import type { Database } from "./opportunities";
 const first = 0;
@@ -41,57 +40,58 @@ export function companyName(name: string) {
 }
 type Transaction = Pick<Database, "select" | "insert" | "update">;
 
-function employerHost(role: Role) {
-  if (!role.url || !URL.canParse(role.url) || hiringPlatform(role.url)) return;
-  return new URL(role.url).hostname.replace(/^www\./, "");
-}
-
 export const alias = ({ provider, id }: EmployerRef) => provider + ":" + id;
 export function parseAlias(value: string) {
   const [provider = "", ...rest] = value.split(":");
   return { provider, id: rest.join(":") };
 }
 
-// True when the employer already has a different ID from the same provider.
-const otherIdFrom = (ref: EmployerRef) =>
-  sql`exists (select 1 from unnest(${employers.identities}) as known where split_part(known, ':', 1) = ${ref.provider} and known <> ${alias(ref)})`;
-
-async function only(tx: Transaction, where?: SQL) {
-  const [match, other] = await tx.select({ id: employers.id }).from(employers).where(where);
-  return match && !other ? match.id : undefined;
+type Evidence = { domain: string | null; identities: string[] };
+// Whether an employer's sourced evidence fits a role's. Differing domains, or a different ID
+// from the same provider without a matching domain, mean different employers.
+function fits(employer: Evidence, role: Role) {
+  const { employerDomain: domain, employerRef: ref } = role;
+  if (domain && employer.domain && employer.domain !== domain) return false;
+  if (!ref || employer.identities.includes(alias(ref))) return true;
+  if (domain && employer.domain === domain) return true;
+  return !employer.identities.some((known) => parseAlias(known).provider === ref.provider);
 }
 
-// Identify an employer by a provider's own ID, then one confirmed domain, then the exact
-// normalized name. A different ID from the same provider means a different employer.
-// Returns null when identity cannot be established, such as a recruiter or a shared name.
+const evidence = { id: employers.id, domain: employers.domain, identities: employers.identities };
+
+// Identify an employer from a sourced domain, then a provider's own ID, then a name that fits
+// exactly one employer. Posting URLs never identify an employer. Returns an ID, undefined when
+// a new employer is appropriate, or null when the evidence is ambiguous or conflicts.
 export async function findEmployer(tx: Transaction, role: Role) {
   if (role.viaRecruiter) return null;
-  const ref = role.employerRef;
-  const compatible = ref ? not(otherIdFrom(ref)) : undefined;
-  const known = ref && (await only(tx, arrayContains(employers.identities, [alias(ref)])));
-  if (known) return known;
-  const host = employerHost(role);
-  const domain =
-    host &&
-    (await only(
-      tx,
-      and(
-        sql`(${employers.domain} = ${host} or right(${host}, length(${employers.domain}) + 1) = '.' || ${employers.domain})`,
-        compatible,
-      ),
-    ));
-  if (domain) return domain;
+  const { employerDomain: domain, employerRef: ref } = role;
+  const byDomain = domain
+    ? await tx.select(evidence).from(employers).where(eq(employers.domain, domain))
+    : [];
+  const [byId] = ref
+    ? await tx
+        .select(evidence)
+        .from(employers)
+        .where(arrayContains(employers.identities, [alias(ref)]))
+    : [];
+  const [sameDomain, otherDomain] = byDomain;
+  if (otherDomain) return null;
+  if (sameDomain && byId && sameDomain.id !== byId.id) return null;
+  if (sameDomain) return sameDomain.id;
+  if (byId) return fits(byId, role) ? byId.id : null;
   const named = await tx
-    .select({ id: employers.id })
+    .select(evidence)
     .from(employers)
-    .where(and(eq(employers.key, companyName(role.company)), compatible));
-  const [match, other] = named;
-  return other ? null : match?.id;
+    .where(eq(employers.key, companyName(role.company)));
+  const [match, other] = named.filter((employer) => fits(employer, role));
+  if (other) return null;
+  return match?.id;
 }
 
 // A lookup already made for this role in the same transaction.
 export type Lookup = { found: Awaited<ReturnType<typeof findEmployer>> };
 // Callers hold the identity lock, so a new employer cannot be created twice.
+// A new employer starts neutral and never inherits another employer's choices.
 export async function resolveEmployer(tx: Transaction, role: Role, lookup?: Lookup) {
   const { found } = lookup ?? { found: await findEmployer(tx, role) };
   if (found === null) return null;
@@ -100,8 +100,24 @@ export async function resolveEmployer(tx: Transaction, role: Role, lookup?: Look
   return id;
 }
 
-// Keep a provider's ID unless it already names another employer or conflicts with this one.
-export async function attachAlias(tx: Transaction, id: string, ref: EmployerRef) {
+// Keep the role on its employer while the evidence fits. Otherwise resolve it again, which
+// splits roles that were merged by name before provider IDs were kept.
+export async function relinkEmployer(
+  tx: Transaction,
+  known: string | null | undefined,
+  role: Role,
+  lookup?: Lookup,
+) {
+  const [employer] = known
+    ? await tx.select(evidence).from(employers).where(eq(employers.id, known))
+    : [];
+  if (!employer || !fits(employer, role)) return resolveEmployer(tx, role, lookup);
+  if (role.employerRef) await attachAlias(tx, employer.id, role.employerRef);
+  return employer.id;
+}
+
+// Keep a provider's ID unless it already names another employer.
+async function attachAlias(tx: Transaction, id: string, ref: EmployerRef) {
   const known = alias(ref);
   await tx
     .update(employers)
@@ -109,7 +125,6 @@ export async function attachAlias(tx: Transaction, id: string, ref: EmployerRef)
     .where(
       and(
         eq(employers.id, id),
-        not(otherIdFrom(ref)),
         sql`not exists (select 1 from employers holder where ${known} = any(holder.identities))`,
       ),
     );
@@ -179,15 +194,12 @@ export async function employerChoices(db: Pick<Database, "select">) {
     grouped.set(id, entry);
   }
   const byId = new Map<string, Choice>();
-  const blockedKeys = new Set(excluded);
-  for (const [id, { key, own, industries: classified }] of grouped) {
-    const { preference } = effectivePreference(own, classified);
-    byId.set(id, preference);
-    if (preference === "blocked") blockedKeys.add(key);
-  }
-  // A known employer is judged by its own choices. Only roles without one fall back to names.
+  for (const [id, { own, industries: classified }] of grouped)
+    byId.set(id, effectivePreference(own, classified).preference);
+  // A known employer is judged by its own choices. A role without one is checked only
+  // against name exclusions, never another employer's choices.
   const blocked = (employerId: string | null | undefined, company: string) =>
-    employerId ? byId.get(employerId) === "blocked" : blockedKeys.has(companyName(company));
+    employerId ? byId.get(employerId) === "blocked" : excluded.has(companyName(company));
   return { byId, blocked };
 }
 
@@ -277,18 +289,16 @@ export async function refreshEmployer(db: Database, id: string, facts: EmployerF
     type: sourced(facts.types.join(", ")),
     logo: logo && { value: logo.href, source, retrievedAt },
   };
-  const domain = website && new URL(website).hostname.replace(/^www\./, "");
+  // A sourced website is evidence of the employer's domain, not proof that it owns it.
+  const domain = siteDomain(website);
   await db.transaction(async (tx) => {
     const [current] = await tx.select().from(employers).where(eq(employers.id, id)).for("update");
     if (!current) return;
-    const [claimed] = domain
-      ? await tx.select({ id: employers.id }).from(employers).where(eq(employers.domain, domain))
-      : [];
     await tx
       .update(employers)
       .set({
         profile: { ...current.profile, ...JSON.parse(JSON.stringify(found)) },
-        domain: current.domain ?? (claimed ? null : domain),
+        domain: current.domain ?? domain,
         ...(logo ? { logo: logo.data, logoType: logo.type } : {}),
       })
       .where(eq(employers.id, id));

@@ -53,7 +53,8 @@ export const employers = pgTable(
     // Normalized name, as used by company exclusions. Distinct employers may share one.
     key: text().notNull(),
     name: text().notNull(),
-    domain: text().unique(),
+    // Sourced from a profile or structured posting data. Several employers may report one.
+    domain: text(),
     // Provider aliases as "provider:id". Several providers may each know this employer.
     identities: text().array().notNull().default([]),
     profile: jsonb().$type<EmployerProfile>().notNull().default({}),
@@ -62,7 +63,10 @@ export const employers = pgTable(
     logoType: text("logo_type"),
     preference: text().$type<Choice>().notNull().default("neutral"),
   },
-  (table) => [index("employers_key_idx").on(table.key)],
+  (table) => [
+    index("employers_key_idx").on(table.key),
+    index("employers_domain_idx").on(table.domain),
+  ],
 );
 export const industries = pgTable("industries", {
   id: uuid().primaryKey().defaultRandom(),

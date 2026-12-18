@@ -202,8 +202,22 @@ export type Role = Omit<Posting, "url"> & {
   fingerprint?: string;
   closed?: boolean;
   employerRef?: EmployerRef;
+  // From structured employer data, never the posting URL. Sourced evidence, not ownership.
+  employerDomain?: string;
   viaRecruiter?: boolean;
 };
+export function siteDomain(value: unknown) {
+  if (typeof value !== "string" || !URL.canParse(value)) return;
+  const url = new URL(value);
+  if (
+    !["https:", "http:"].includes(url.protocol) ||
+    url.username ||
+    url.port ||
+    hiringPlatform(url.href)
+  )
+    return;
+  return url.hostname.toLowerCase().replace(/^www\./, "");
+}
 // A provider's own ID for the employer. Providers may identify one employer differently.
 export type EmployerRef = { provider: (typeof providers)[number]; id: string };
 export type RunCounts = Record<

@@ -21,9 +21,7 @@ export {
   arrayContains,
   inArray,
   isNull,
-  not,
 } from "drizzle-orm";
-export type { SQL } from "drizzle-orm";
 
 export function connect(connectionString = process.env.DATABASE_URL) {
   if (!connectionString) throw new Error("DATABASE_URL is required.");

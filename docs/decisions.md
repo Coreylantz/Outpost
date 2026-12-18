@@ -14,7 +14,7 @@ These choices guide the [discovery plan](discovery.md). The [feature tickets](fe
 | D28 | Validate saved searches before scheduling them.                       | A repeated search should explain empty results, respect exclusions and surface no duplicates. A resume and AI are optional.                   |
 | D29 | Check individual destinations when requested.                         | Avoid contacting every employer on every run. A matching active listing and a reachable destination without redirects are both required.      |
 
-| D30 | Identify an employer by a provider’s own ID, one confirmed domain, else its exact normalized name. | Exclusions already treat “Example, Inc.” as “Example”. Fuzzy names, recruiters and hiring platforms would merge strangers. A different ID from the same provider means a different employer, and a name shared by several employers identifies none. |
+| D30 | Identify an employer from a sourced domain, then a provider’s own ID, then a name that fits exactly one employer. Otherwise leave the role unresolved. | Domains from profiles and structured posting data are evidence, not proof of ownership, and posting URLs prove nothing. Conflicting domains or IDs mean different employers, ambiguity stays unresolved, and a new employer starts neutral, so one employer’s choices never reach another through a shared name. |
 
 | D31 | Keep FreeHire’s flat industry list instead of a local taxonomy. | It already separates Software development from Defense. A second taxonomy would need upkeep and could misclassify. |
 | D32 | Cache one logo in PostgreSQL and serve it from the API. | Viewing a profile never contacts a third party, and no file storage or new service is needed. |

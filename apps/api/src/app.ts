@@ -209,8 +209,11 @@ export function createApp(db: ReturnType<typeof connect>) {
     const manual = "title" in input.data ? input.data : undefined;
     if (manual && (manual.source === "Legacy" || manual.source === "Direct"))
       return res.sendStatus(status.invalid);
-    const snapshot =
-      manual ?? ((await settings()).Direct && (await importPosting(url).catch(() => undefined)));
+    const imported =
+      !manual && (await settings()).Direct
+        ? await importPosting(url).catch(() => undefined)
+        : undefined;
+    const snapshot = manual ?? imported;
     if (!snapshot) return res.status(status.manual).json({ code: manualEntryCode });
     const saved = await db.transaction(async (tx) => {
       const index = await lockedIndex(tx, [snapshot], "tracker");
@@ -222,7 +225,8 @@ export function createApp(db: ReturnType<typeof connect>) {
         })
         .onConflictDoNothing({ target: jobs.url })
         .returning();
-      if (inserted) await linkTracked(tx, index, inserted);
+      if (inserted)
+        await linkTracked(tx, index, inserted, { employerDomain: imported?.employerDomain });
       return inserted;
     });
     if (saved) return res.status(status.created).json(await tracked(saved.id));

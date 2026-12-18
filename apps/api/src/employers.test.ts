@@ -12,6 +12,7 @@ import {
   opportunitiesPath as opportunities,
   preferencesPath,
   runsPath as runs,
+  type Role,
 } from "@job-hunter/contracts";
 import { createApp } from "./app";
 import { linkEmployers, resolveEmployer } from "./employer";
@@ -125,7 +126,7 @@ describe.runIf(databaseUrl)("employers", () => {
     expect(await all()).toMatchObject([{ company: "Northwind", employerId: null }]);
   });
 
-  it("Given an employer with a confirmed domain, When a role from that domain uses another name, Then it reuses the employer", async () => {
+  it("Given an employer with a sourced domain, When a posting is hosted on that domain under another name, Then the posting URL alone does not identify the employer", async () => {
     await search(offer);
     const [{ employerId }] = await all();
     await db.$client.query("UPDATE employers SET domain='northwind.example' WHERE id=$1", [
@@ -140,17 +141,8 @@ describe.runIf(databaseUrl)("employers", () => {
         description,
       })
       .expect(ok);
-    expect(careers.body.employerId).toBe(employerId);
-    const platform = await api
-      .post(imports)
-      .send({
-        url: "https://job-boards.greenhouse.io/northwind/jobs/7",
-        title: "Writer",
-        company: "NW Group",
-        description,
-      })
-      .expect(ok);
-    expect(platform.body.employerId).not.toBe(employerId);
+    expect(careers.body.employerId).toBeTruthy();
+    expect(careers.body.employerId).not.toBe(employerId);
   });
 
   it("Given roles saved before employers existed, When the API starts, Then they are linked and keep their names", async () => {
@@ -432,5 +424,154 @@ describe.runIf(databaseUrl)("employers", () => {
     await api.patch(path).send({ preference: "neutral" }).expect(ok);
     expect((await api.get(path)).body.effective.preference).toBe("neutral");
     await api.get(exclusionsPath).expect(ok, []);
+  });
+
+  // Resolve roles directly to state each evidence rule plainly.
+  const role = (company: string, evidence: Partial<Role> = {}): Role => ({
+    title: "Engineer",
+    description,
+    company,
+    ...evidence,
+  });
+  const resolve = (...roles: Role[]) =>
+    db.transaction(async (tx) => {
+      const ids = [];
+      for (const item of roles) ids.push(await resolveEmployer(tx, item));
+      return ids;
+    });
+  const setDomain = (id: string | null | undefined, domain: string) =>
+    db.$client.query("UPDATE employers SET domain=$2 WHERE id=$1", [id, domain]);
+  const ref = (id: string) => ({ provider: "FreeHire" as const, id });
+
+  it("Given an employer with a sourced domain, When a role shares that domain with a different provider ID, Then it is the same employer", async () => {
+    const [first] = await resolve(role("Northwind", { employerRef: ref("northwind-old") }));
+    await setDomain(first, "northwind.example");
+    const [second] = await resolve(
+      role("Northwind Group", {
+        employerRef: ref("northwind"),
+        employerDomain: "northwind.example",
+      }),
+    );
+    expect(second).toBe(first);
+    const [again] = await resolve(role("Anything", { employerRef: ref("northwind") }));
+    expect(again).toBe(first);
+  });
+
+  it("Given a same-name employer with another sourced domain, When a role reports a different domain, Then a new neutral employer is created", async () => {
+    const [first] = await resolve(role("Northwind"));
+    await db.$client.query("UPDATE employers SET preference='blocked' WHERE id=$1", [first]);
+    await setDomain(first, "northwind.example");
+    const [other] = await resolve(role("Northwind", { employerDomain: "northwind.test" }));
+    expect(other).toBeTruthy();
+    expect(other).not.toBe(first);
+    expect((await api.get(employers + "/" + other)).body.preference).toBe("neutral");
+  });
+
+  it("Given a provider ID and a domain that point to different employers, When a role carries both, Then it stays unresolved", async () => {
+    const [byId, byDomain] = await resolve(
+      role("Northwind", { employerRef: ref("northwind") }),
+      role("Contoso"),
+    );
+    await setDomain(byDomain, "contoso.example");
+    expect(byId).not.toBe(byDomain);
+    const [conflicting] = await resolve(
+      role("Northwind", { employerRef: ref("northwind"), employerDomain: "contoso.example" }),
+    );
+    expect(conflicting).toBeNull();
+  });
+
+  it("Given two employers whose profiles report the same domain, When a role reports that domain, Then the domain is evidence, not ownership, and the role stays unresolved", async () => {
+    const [first, second] = await resolve(role("Northwind"), role("Northwind Holdings"));
+    await setDomain(first, "northwind.example");
+    await setDomain(second, "northwind.example");
+    const [shared] = await resolve(role("NW", { employerDomain: "northwind.example" }));
+    expect(shared).toBeNull();
+  });
+
+  it("Given a refreshed profile, When another employer already reports its website domain, Then the profile still keeps that sourced domain", async () => {
+    const [other] = await resolve(role("Contoso"));
+    await setDomain(other, "northwind.example");
+    const path = await discovered();
+    vi.stubGlobal("fetch", provider(logoUrl));
+    const { body } = await api
+      .post(path + "/refresh")
+      .send({})
+      .expect(ok);
+    expect(body.domain).toBe("northwind.example");
+  });
+
+  it("Given two same-name employers and one is blocked, When a role gives only that name, Then it stays unresolved and is not blocked", async () => {
+    const canada = { ...offer, company_slug: "northwind-ca" };
+    const states = {
+      ...offer,
+      company_slug: "northwind-us",
+      external_id: "northwind:2",
+      title: "Staff Frontend Engineer",
+    };
+    await search(canada, states);
+    const [blocked] = await all();
+    await api
+      .patch(employers + "/" + blocked.employerId)
+      .send({ preference: "blocked" })
+      .expect(ok);
+    const anonymous = {
+      ...offer,
+      company_slug: undefined,
+      external_id: "northwind:3",
+      title: "Lead Frontend Engineer",
+    };
+    await search(anonymous);
+    const [run] = (await api.get(runs)).body;
+    expect(run.counts).toMatchObject({ new: single, excluded: 0 });
+    const unresolved = (await all()).find(
+      (row: { title: string }) => row.title === anonymous.title,
+    );
+    expect(unresolved.employerId).toBeNull();
+  });
+
+  it("Given a blocked employer, When a different employer with the same name is discovered, Then it is recommended as a new neutral employer", async () => {
+    await search({ ...offer, company_slug: "northwind-ca" });
+    const [first] = await all();
+    await api
+      .patch(employers + "/" + first.employerId)
+      .send({ preference: "blocked" })
+      .expect(ok);
+    await search({
+      ...offer,
+      company_slug: "northwind-us",
+      external_id: "northwind:2",
+      title: "Staff Frontend Engineer",
+    });
+    const [run] = (await api.get(runs)).body;
+    expect(run.counts).toMatchObject({ new: single, excluded: 0 });
+    const [visible] = (await api.get(opportunities)).body;
+    expect(visible.employerId).not.toBe(first.employerId);
+    expect((await api.get(employers + "/" + visible.employerId)).body.preference).toBe("neutral");
+  });
+
+  it("Given two companies merged under one name before provider IDs were kept, When both are discovered again, Then they split and only the original keeps its preference", async () => {
+    const canada = { ...offer, company_slug: "northwind-ca" };
+    const states = {
+      ...offer,
+      company_slug: "northwind-us",
+      external_id: "northwind:2",
+      title: "Staff Frontend Engineer",
+    };
+    await search(canada, states);
+    const [original] = await all();
+    await db.$client.query("UPDATE opportunities SET employer_id=$1", [original.employerId]);
+    await db.$client.query("DELETE FROM employers WHERE id<>$1", [original.employerId]);
+    await db.$client.query("UPDATE employers SET identities='{}', preference='interested'");
+    await search(canada, states);
+    const rows = await all();
+    const byTitle = (title: string) => rows.find((row: { title: string }) => row.title === title);
+    expect(byTitle(canada.title).employerId).toBe(original.employerId);
+    const moved = byTitle(states.title).employerId;
+    expect(moved).toBeTruthy();
+    expect(moved).not.toBe(original.employerId);
+    expect((await api.get(employers + "/" + original.employerId)).body.preference).toBe(
+      "interested",
+    );
+    expect((await api.get(employers + "/" + moved)).body.preference).toBe("neutral");
   });
 });

@@ -6,7 +6,7 @@ import { get as httpsGet } from "node:https";
 import { isIP } from "node:net";
 import ipaddr from "ipaddr.js";
 import { load } from "cheerio";
-import { posting } from "@job-hunter/contracts";
+import { posting, siteDomain, type Posting, type Role } from "@job-hunter/contracts";
 
 const maxBytes = 2_000_000;
 const timeoutMs = 8000;
@@ -97,7 +97,10 @@ export async function importPosting(url: string) {
   if (page) return extractPosting(page.url, page.body.toString());
 }
 
-export function extractPosting(url: string, html: string) {
+export function extractPosting(
+  url: string,
+  html: string,
+): (Posting & Pick<Role, "employerDomain">) | undefined {
   const $ = load(html);
   const canonical = $('link[rel="canonical"]').attr("href");
   if (canonical && URL.canParse(canonical, url)) {
@@ -129,15 +132,23 @@ export function extractPosting(url: string, html: string) {
         company: item.hiringOrganization?.name,
         description: item.description,
       });
+      const organization = item.hiringOrganization ?? {};
+      const employerDomain = [organization.sameAs, organization.url]
+        .flat()
+        .map(siteDomain)
+        .find(Boolean);
       if (parsed.success)
-        return normalize(parsed.data, {
-          location:
-            [address?.addressLocality, address?.addressRegion].filter(Boolean).join(", ") ||
-            address?.addressCountry,
-          workMode: item.jobLocationType === "TELECOMMUTE" ? "Remote" : undefined,
-          employment,
-          skills: item.skills,
-        });
+        return {
+          ...normalize(parsed.data, {
+            location:
+              [address?.addressLocality, address?.addressRegion].filter(Boolean).join(", ") ||
+              address?.addressCountry,
+            workMode: item.jobLocationType === "TELECOMMUTE" ? "Remote" : undefined,
+            employment,
+            skills: item.skills,
+          }),
+          ...(employerDomain ? { employerDomain } : {}),
+        };
     }
   }
 

@@ -124,3 +124,20 @@ it("preserves CA when supplied as a region", () => {
     )?.facts?.location,
   ).toBe("CA");
 });
+it("keeps the employer site from structured hiring organization data, but not from the posting URL or a hiring platform", () => {
+  const page = (organization: object) =>
+    `<script type="application/ld+json">${JSON.stringify({
+      "@type": "JobPosting",
+      title: "Engineer",
+      description: "Build apps",
+      hiringOrganization: { name: "Studio", ...organization },
+    })}</script>`;
+  const url = "https://careers.studio.example/jobs/1";
+  expect(extractPosting(url, page({ sameAs: "https://www.studio.example/" }))).toMatchObject({
+    employerDomain: "studio.example",
+  });
+  expect(extractPosting(url, page({}))?.employerDomain).toBeUndefined();
+  expect(
+    extractPosting(url, page({ url: "https://job-boards.greenhouse.io/studio" }))?.employerDomain,
+  ).toBeUndefined();
+});
