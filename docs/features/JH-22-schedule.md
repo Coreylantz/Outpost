@@ -2,5 +2,5 @@
 
 I can have my saved search run once or twice daily in Toronto time.
 
-- [ ] I can pause or resume the schedule and check the last successful run. A manual run leaves the schedule unchanged.
-- [ ] Catch up once when the backend resumes. Overlapping triggers share a run. A failed run can retry without losing earlier results or repeating matches.
+- [ ] I can pause, resume and see when the search last succeeded. Running it early keeps my usual schedule.
+- [ ] Missed searches catch up once when Job Hunter is available again. Overlapping searches and retries never duplicate results or lose previous matches.

@@ -1,7 +1,7 @@
 # JH-01 · Save a posting · In review
 
-I can save a job from its URL before the listing disappears.
+I can keep the details I need after a listing disappears.
 
-- [x] Reopening a job shows the source, company, title and short overview and available location, work mode, skills, responsibilities and requirements.
-- [x] Equivalent URLs open the existing job. Failed imports allow manual entry.
-- [x] Skip the header by keyboard on both the tracker and Settings.
+- [x] I can revisit the source, employer, title and short overview, including available details about location, work arrangements, skills, duties and requirements.
+- [x] Equivalent links lead to the same job. If a link fails, I can enter the details myself.
+- [x] I can skip straight to the main content by keyboard on the tracker and Settings.

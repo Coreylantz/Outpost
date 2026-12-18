@@ -1,6 +1,6 @@
 # JH-19 · Store opportunities · Ready
 
-I can keep a vacancy from several sources without starting an application.
+I can keep a useful summary of a role without starting an application.
 
-- [ ] Preserve source IDs, dates, full skill tags and concise role facts. Keep missing facts unknown and prefer employer evidence when sources disagree.
-- [ ] Link existing tracked jobs without losing notes, stages, resumes or history. A role can exist without an application or a verified link.
+- [ ] I can tell where the facts came from, when the employer published the role and when Job Hunter first and last saw it. Employer evidence takes priority when sources disagree.
+- [ ] The summary keeps all relevant skills and leaves missing facts unknown. I can keep it without a verified link. Existing notes, stages, resume versions and history survive.

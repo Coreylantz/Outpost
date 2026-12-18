@@ -1,6 +1,6 @@
 # JH-03 · Explore the board · In review
 
-I can group job cards spatially and switch to an ordered list without losing my place.
+I can arrange job cards and switch to a list without losing my place.
 
-- [x] Pan, zoom, fit and reset work with labelled controls. A Move menu offers every drag action by keyboard and tap.
-- [x] Board and list share filters, selection and changes. Focus follows a moved card, its destination is announced and Undo restores it.
+- [x] I can pan, zoom, fit and reset the board. Every drag action is also available by keyboard and tap.
+- [x] Both views keep my filters, selection and changes. After a move, focus follows the card, my screen reader announces its destination and I can undo the move.

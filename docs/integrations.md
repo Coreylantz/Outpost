@@ -1,8 +1,18 @@
 # Integration history · Phase 4.5
 
-This records the earlier manual search implementation. The [discovery plan](discovery.md) governs future work. The existing code can still call JSearch if configured and enabled. Keep it disabled. No paid API is planned.
+The [discovery plan](discovery.md) sets the direction for future work. The current manual search can still use JSearch when configured and enabled. Keep it disabled to avoid charges.
 
-## Security and recovery
+## What the search found · 2026-12-17
+
+FreeHire found [Clio’s Senior Software Developer](https://www.clio.com/about/careers/job_posting-3-6783/) and [Atlassian’s Senior Frontend Software Engineer](https://www.atlassian.com/company/careers/details/27184). Neither was saved. Finding a listing did not establish whether applications were still open.
+
+## Why the employer and title alone are insufficient
+
+A LinkedIn listing closely matched Clio’s [Software Developer](https://www.clio.com/about/careers/job_posting-3-6520/) in Toronto. Its [Senior Software Developer](https://www.clio.com/about/careers/job_posting-3-6783/) was a separate opening. Some pages blocked direct access, so keeping a pasted copy mattered.
+
+## Technical reference
+
+The following safeguards describe the earlier integration work. They remain relevant when maintaining the current app.
 
 | Surface                      | Risk                                                 | Control and check                                                                                                                                                                                                                                                                                                                                                                                                                |
 | ---------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -16,14 +26,3 @@ This records the earlier manual search implementation. The [discovery plan](disc
 | Future hosting, MCP and mail | Unauthorized remote access                           | Before public access enforce owner identity and authorization on every route. Future clients must respect the same toggles. Require separate consent for mailbox access, scheduling, filling and submitting. Keep postings out of offline caches and model instructions.                                                                                                                                                         |
 
 If a provider behaves unexpectedly, turn it off, confirm a new search is refused and use paste. For a suspected key leak, revoke the key at the provider, remove it from the environment, restart the API and review usage before replacing it. Avoid logging request bodies, full job links, credentials and upstream responses.
-
-## Completion check · 2026-12-17
-
-Automated CI uses fixtures. For a live check, use the isolated test database. Record initial switches, enable FreeHire, submit each query through Discover or POST /api/discover, and compare the result with the upstream external ID. Require company, title, usable link and substantial description. Confirm the result is a preview and restore switches. A missing or changed posting requires investigation, never a hard-coded substitute.
-
-| Query                                       | Verified result                                                                                                                             | Upstream reference                 | Description      |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ---------------- |
-| Clio software developer in Toronto          | [Clio · Senior Software Developer](https://www.clio.com/about/careers/job_posting-3-6783/)                                                  | Workday REQ-1507, last seen Dec 13 | 6,219 characters |
-| Senior Frontend Software Engineer in Canada | [Atlassian · Senior Frontend Software Engineer](https://freehire.me/api/v1/go/senior-frontend-software-engineer-atlassian-r554gtg5?src=web) | iCIMS 27184, last seen Dec 15      | 6,271 characters |
-
-Both live upstream requests returned 200 through the app’s FreeHire adapter. A subsequent disabled search returned 403. No positions were saved. This confirms retrieval from an index. It does not establish that either vacancy is still open or that a blocked Clio URL can be read directly. The separate LinkedIn example corresponds to the non-senior role and is excluded from the senior check.

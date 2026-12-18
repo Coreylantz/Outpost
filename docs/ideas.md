@@ -1,28 +1,18 @@
-# Ideas for later review
+# Ideas for later
 
-These are candidates for future [tickets](features/README.md). Promote one when a concrete need emerges.
+These are possibilities, outside the current [discovery plan](discovery.md).
 
-| Idea                       | What it would help me do                                                                                  |
-| -------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Additional search profiles | Return to a shortlist across sessions.                                                                    |
-| Interview preparation      | Keep practice questions and interview notes with the posting.                                             |
-| Companies and recruiters   | See previous conversations before contacting someone.                                                     |
-| Application analytics      | Compare response rates across sources and resume versions.                                                |
-| Data portability           | Export, restore or erase my records and attachments. Review before importing real resumes.                |
-| Preferences                | Manage defaults for currency, timezone and appearance.                                                    |
-| Browser extension          | Review selected text from a permitted page before saving it. Defer until paste and share have been tried. |
-| AI usage dashboard         | Compare local models and resource use.                                                                    |
-| Calendar integration       | Keep interviews and reminders in sync.                                                                    |
-| Dismissal feedback         | Use optional dismissal reasons to refine future matches.                                                  |
-
-## Getting postings when a link fails
-
-These are options for review. The current importer reads public JobPosting JSON-LD and falls back to manual entry.
-
-1. **Read published feeds.** Use documented job board APIs where permitted. [Greenhouse](https://docs.greenhouse.io/job-board.html), [Lever](https://github.com/lever/postings-api) and [Ashby](https://developers.ashbyhq.com/docs/public-job-posting-api) are candidates. Coverage depends on the employer.
-2. **Import alerts.** Start with forwarded or exported [LinkedIn job alerts](https://www.linkedin.com/help/linkedin/answer/a508396). Treat a preview as a lead. Preserve the posting ID and fetch the full description only from an available source.
-3. **Receive shared text.** Try the installed [PWA share target](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/share_target) on supported devices. Sharing a URL alone still requires extraction.
-
-### Example checked on 2026-12-17
-
-[LinkedIn 4437940223](https://www.linkedin.com/jobs/view/4437940223/) closely matches Clio’s [Software Developer](https://www.clio.com/about/careers/job_posting-3-6520/) by title, Toronto location, description and pay. The [Senior Software Developer](https://www.clio.com/about/careers/job_posting-3-6783/) is a separate vacancy. Public search exposed the details while direct requests returned 999 from LinkedIn, 403 from Clio’s senior posting and 429 from its Workday destination. Keep the source for identification and allow paste when access fails.
+| Idea                                          | What it would help me do                                               |
+| --------------------------------------------- | ---------------------------------------------------------------------- |
+| Additional search profiles                    | Keep different career goals separate.                                  |
+| Browser extension or sharing from another app | Review and save selected job details without copying them by hand.     |
+| Job alerts                                    | Bring opportunities from alerts I choose into the same review process. |
+| More employer sources                         | Find openings missing from searches I already use.                     |
+| Dismissal feedback                            | Use reasons I choose to share to improve future matches.               |
+| Interview preparation                         | Keep practice questions and interview notes with the role.             |
+| Companies and recruiters                      | Recall past conversations before contacting someone.                   |
+| Calendar integration                          | Keep interviews and reminders in sync.                                 |
+| Application history                           | See which sources and resume versions led to interviews.               |
+| Data portability                              | Export, restore or erase my records and attachments.                   |
+| Personal defaults                             | Choose my currency, time zone and appearance.                          |
+| Optional AI tools                             | Compare local options for usefulness and resource use.                 |

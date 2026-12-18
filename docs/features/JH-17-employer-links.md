@@ -2,5 +2,5 @@
 
 I can read a credible match locally even when its destination cannot be verified.
 
-- [ ] Only open a verified, active vacancy on the employer’s site or an approved ATS. Recheck on open and block unknown destinations, intermediary redirects and generic listings.
-- [ ] Withhold unsafe links on existing and imported records too. An aggregator copy alone cannot qualify as a new recommendation.
+- [ ] When I open a link, it must still lead to that active vacancy on the employer’s site or approved hiring platform. Generic listings and intermediary redirects stay blocked.
+- [ ] The same protection applies to saved and imported jobs. A third-party copy alone never qualifies as a recommendation.

@@ -1,6 +1,6 @@
 # JH-18 · Exclude companies · In review
 
-I can flag a company once and stop receiving its postings until I remove the flag.
+I can exclude a company from future searches and undo that choice.
 
-- [x] The local API lists, adds and removes persistent exclusions. Matching ignores case, repeated whitespace and common corporate suffixes. Similar names remain independent.
-- [x] Both discovery providers respect the list. Employer lookups skip excluded companies. Explicit imports and existing tracking records remain available.
+- [x] My exclusions persist across searches and sources. Variations like “Example Studio” and “Example Studio, Inc.” match, while “Example Studio Labs” stays separate.
+- [x] I receive no recommendations or follow-up searches for excluded companies. I can still import a role deliberately and keep existing applications.

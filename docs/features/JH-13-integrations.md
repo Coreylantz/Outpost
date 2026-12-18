@@ -2,5 +2,5 @@
 
 I decide which free sources Job Hunter may contact.
 
-- [x] Choices persist after a reload. Disabled integrations receive no new requests. Manual saving works with integrations off.
-- [ ] Remove paid fallback paths. Neither manual nor scheduled discovery can incur API charges.
+- [x] My choices persist. Turning a source off stops new requests. I can still save jobs myself with every source off.
+- [ ] Neither scheduled nor manual searches can cost me money, even when a source fails.

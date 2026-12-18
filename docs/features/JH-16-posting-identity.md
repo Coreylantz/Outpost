@@ -1,6 +1,6 @@
 # JH-16 · Remember postings · Ready
 
-I see one opportunity even when several sources list it.
+I can trust that a new recommendation is a different opportunity.
 
-- [ ] Match stable posting IDs within their employer board and recognize equivalent links. Repeated or concurrent imports preserve first seen, review decisions and tracking history.
-- [ ] Keep distinct openings separate. Hold possible duplicates and changed-ID reposts for review before counting them as new.
+- [ ] When several sources list the same role, I see it once. The first discovery date, review decision and application history survive repeat imports.
+- [ ] Distinct openings stay separate, even with identical titles. A possible repost waits for confirmation before counting as new.

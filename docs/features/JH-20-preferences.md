@@ -2,5 +2,5 @@
 
 I can define the work I want without uploading a resume.
 
-- [ ] Save roles, keywords, seniority, locations, work modes and exclusions. Distinguish required criteria from preferences.
-- [ ] Reassess known opportunities when my criteria change. Preserve prior decisions and keep missing information distinct from a confirmed mismatch.
+- [ ] I can distinguish requirements from preferences for roles, keywords, seniority, location, work arrangements and pay. I can exclude companies.
+- [ ] Changing my criteria reconsiders known roles without undoing earlier decisions. Missing information alone never counts as a confirmed mismatch.

@@ -1,8 +1,6 @@
 # JH-04 · Install the workspace · In review
 
-I can launch the dashboard from my phone or desktop.
+I can install Job Hunter on my phone or desktop.
 
-- [ ] Supported browsers can install and launch the app in standalone mode.
-- [x] Offline launch shows connection status and retry without caching private documents.
-
-Chromium reported no installation errors. Standalone launch on an installed device still needs verification.
+- [ ] On a supported device, I can launch it as a standalone app.
+- [x] When offline, I can see why my jobs are unavailable and retry. Private documents stay out of offline storage.

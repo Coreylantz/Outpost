@@ -1,6 +1,6 @@
 # JH-06 · Review new opportunities · Backlog
 
-I can review a relevant opportunity once and decide whether to track it.
+I can decide which new opportunities are worth tracking.
 
-- [ ] A qualifying role counts as new once. Reading it marks it reviewed. Saving it links it to the tracker.
-- [ ] Dismissed and tracked roles stay out of new results across imports, preference changes and repeat runs.
+- [ ] Each match counts as new once. Reading it marks it reviewed, and saving it adds it to my tracker.
+- [ ] Dismissed and tracked roles stay out of new results when I import a copy, change preferences or search again.

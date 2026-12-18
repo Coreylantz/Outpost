@@ -1,6 +1,6 @@
 # JH-15 · Run saved discovery · Backlog
 
-I can trigger discovery without entering search terms.
+I can run my saved search whenever I want without retyping keywords.
 
-- [ ] Use my approved preferences and enabled free sources only. Accept no search overrides. If configuration is missing, explain what is needed before contacting a source.
-- [ ] Report new, known, excluded and unresolved results. Distinguish source failures from zero matches. Repeating an unchanged run adds nothing new.
+- [ ] The search uses my saved criteria and enabled free sources. If either is missing, I know what to provide before the search starts.
+- [ ] I can see how many roles were new, already known, excluded or uncertain. I can tell a failed search from a successful one with no matches.

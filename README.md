@@ -1,6 +1,6 @@
 # Job Hunter
 
-A local job search PWA. Save a posting from its public URL, then open the saved role summary even if the original disappears. Pages with JobPosting JSON-LD can import automatically. The importer also checks safe redirects and marked HTML descriptions. For blocked pages, use **Add job → Paste text**. Enter the title, company and description on separate lines, review the fields and supply the original link.
+A local job search PWA. Save a posting from its public URL, then open the saved role summary even if the original disappears. Job Hunter can import details from supported public postings. For blocked pages, use **Add job → Paste text**. Enter the title, company and description on separate lines, review the fields and supply the original link.
 
 Open a job title to edit its stage, resume version label, notes and follow-up date. Due follow-ups appear on the local calendar day. Each stage change records the current resume label. Resume file uploads are planned separately.
 
@@ -14,9 +14,11 @@ The app has no authentication. Keep it on loopback. The offline shell lets you r
 
 The current build supports manual search through **Settings → Integrations** and **Discover**. Direct import starts on and search providers start off. Enable FreeHire for free Canadian searches. Keep JSearch disabled because it can spend credits. The [discovery plan](docs/discovery.md) describes the planned move to free, preference-based runs.
 
-Use `GET /api/discover/exclusions` to list excluded companies. Send `PATCH /api/discover/exclusions` with `{"company":"Example Studio","excluded":true}` to exclude a company or `false` to restore it. Existing records and deliberate imports remain available.
+[Company exclusions](docs/features/JH-18-company-exclusions.md) apply to discovery. Existing records and deliberate imports remain available.
 
 ## Development
+
+Use `GET /api/discover/exclusions` to list excluded companies. Send `PATCH /api/discover/exclusions` with `{"company":"Example Studio","excluded":true}` to exclude a company or `false` to restore it.
 
 Use Node 26 (see .nvmrc), pnpm pinned in package.json, Git and an authenticated Codex CLI.
 
