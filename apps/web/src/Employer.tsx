@@ -111,6 +111,8 @@ export function EmployerPage({ id }: { id: string }) {
       send(target, "PATCH", { preference }),
     onSettled: () => cache.invalidateQueries({ queryKey: key }),
     networkMode: "always",
+    // Save choices in order without disabling the focused control.
+    scope: { id: path },
   });
   const refresh = useMutation({
     mutationFn: () => send(path + "/refresh", "POST", {}),
@@ -134,7 +136,8 @@ export function EmployerPage({ id }: { id: string }) {
     );
   if (query.isPending) return null;
   const employer = query.data;
-  const busy = choose.isPending || saving;
+  const shown = (target: string, saved: Choice) =>
+    choose.isPending && choose.variables.target === target ? choose.variables.preference : saved;
   return (
     <>
       <div className="row employer-title">
@@ -142,14 +145,14 @@ export function EmployerPage({ id }: { id: string }) {
         <h1>{employer.name}</h1>
       </div>
       <p className="effect">{effectText(employer.effective)}</p>
-      <fieldset disabled={busy}>
+      <fieldset>
         <legend>Your preference for {employer.name}</legend>
         {choices.map((choice) => (
           <label key={choice}>
             <input
               type="radio"
               name="preference"
-              checked={employer.preference === choice}
+              checked={shown(path, employer.preference) === choice}
               onChange={() => choose.mutate({ target: path, preference: choice })}
             />
             {choiceLabels[choice]}
@@ -187,8 +190,7 @@ export function EmployerPage({ id }: { id: string }) {
                 <label>
                   Preference for {industry.name}
                   <select
-                    value={industry.preference}
-                    disabled={busy}
+                    value={shown(industriesPath + "/" + industry.id, industry.preference)}
                     onChange={(event) =>
                       choose.mutate({
                         target: industriesPath + "/" + industry.id,
