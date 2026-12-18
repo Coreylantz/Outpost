@@ -1,6 +1,8 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "react"],
   "rules": {
+    "react/forbid-dom-props": ["error", { "forbid": ["placeholder"] }],
     "no-magic-numbers": "error",
     "no-unused-expressions": "error",
     "no-duplicate-case": "error"

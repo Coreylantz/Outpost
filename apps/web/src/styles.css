@@ -58,6 +58,9 @@ header {
   background: var(--surface);
 }
 .brand {
+  margin-inline-end: auto;
+  text-decoration: none;
+  font-weight: 700;
   letter-spacing: -0.04em;
   font-size: 1.25rem;
 }
@@ -196,11 +199,6 @@ textarea {
 textarea {
   resize: vertical;
 }
-input::placeholder,
-textarea::placeholder {
-  color: var(--muted);
-  opacity: 1;
-}
 select {
   cursor: pointer;
   min-height: 2.75rem;
@@ -208,7 +206,7 @@ select {
 .toolbar {
   margin-bottom: 1.2rem;
 }
-.toolbar input {
+.job-search {
   width: min(100%, 24rem);
 }
 .views {
@@ -401,12 +399,37 @@ main.wrap {
     flex-grow: 1;
   }
 }
-.settings-link {
-  margin-inline-start: auto;
-  font-weight: 600;
-  text-underline-offset: 0.25em;
-  padding: 0.45rem;
-  font-size: 0.95rem;
+.menu-trigger {
+  anchor-name: --menu;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+}
+header nav {
+  inset: 4.25rem 5% auto auto;
+  top: calc(anchor(--menu bottom, 3.75rem) + 0.5rem);
+  right: anchor(--menu right, 5%);
+  margin: 0;
+  padding: 0.5rem;
+  width: min(14rem, 90%);
+  border-radius: 0.9rem;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 0.5rem 1.5rem #10102824;
+}
+header nav a {
+  display: block;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  text-decoration: none;
+}
+header nav a[aria-current] {
+  font-weight: 700;
+  background: var(--tint);
+}
+header nav a:hover {
+  text-decoration: underline;
 }
 .setting {
   display: flex;
@@ -458,10 +481,6 @@ details .description {
   .brand img {
     width: 1.7rem;
     height: 1.7rem;
-  }
-  .settings-link {
-    padding-inline: 0;
-    font-size: 0.875rem;
   }
 }
 .manual {

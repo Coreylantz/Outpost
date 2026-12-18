@@ -99,7 +99,6 @@ function JobPanel({ panel, onSave }: { panel: Panel; onSave: (message: string) =
           type="url"
           required={!pasting}
           name="url"
-          placeholder="https://…"
           onChange={() => {
             setInvalid(false);
             save.reset();
@@ -124,14 +123,9 @@ function JobPanel({ panel, onSave }: { panel: Panel; onSave: (message: string) =
         <>
           <label>
             Posting text
-            <textarea
-              ref={raw}
-              required
-              rows={8}
-              placeholder={"Job title\nCompany\nJob description"}
-            />
+            <textarea ref={raw} required rows={8} aria-describedby="posting-text-help" />
           </label>
-          <p className="hint">
+          <p className="hint" id="posting-text-help">
             Put the title and company on separate lines above the description. Review locally before
             saving.
           </p>
@@ -243,12 +237,9 @@ export function App() {
     <div className="workspace" data-theme={dark ? "dark" : "light"}>
       <header>
         <div className="wrap row">
-          <strong className="brand">
+          <a className="brand" href="/" aria-label="Job Hunter home">
             <img src="/icon.svg" alt="" width="35" height="35" />
             Job Hunter
-          </strong>
-          <a className="settings-link" href={isSettings ? "/" : settingsPath}>
-            {isSettings ? "Job tracker" : "Settings"}
           </a>
           <button
             className="icon"
@@ -278,6 +269,20 @@ export function App() {
               )}
             </svg>
           </button>
+          <button className="menu-trigger" popoverTarget="navigation">
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+              <path d="M1 4h16M1 9h16M1 14h16" stroke="currentColor" strokeWidth="1.6" />
+            </svg>
+            Menu
+          </button>
+          <nav id="navigation" aria-label="Main" popover="auto">
+            <a href="/" aria-current={isSettings ? undefined : "page"}>
+              Job tracker
+            </a>
+            <a href={settingsPath} aria-current={isSettings ? "page" : undefined}>
+              Settings
+            </a>
+          </nav>
         </div>
       </header>
       {isSettings ? (

@@ -53,7 +53,7 @@ export function Tracker({ jobs, clearNotice }: { jobs: Job[]; clearNotice: () =>
   const [editing, setEditing] = useState<Job>();
   const [undo, setUndo] = useState<Edit>();
   const [notice, setNotice] = useState("");
-  const [focus, setFocus] = useState("");
+  const pendingFocus = useRef("");
   const today = useToday();
   const due = jobs
     .filter((item) => item.followUp && item.followUp <= today)
@@ -77,17 +77,17 @@ export function Tracker({ jobs, clearNotice }: { jobs: Job[]; clearNotice: () =>
           : undefined,
       );
       setSelected(saved.id);
-      if (moved) setFocus(saved.id);
+      if (moved) pendingFocus.current = saved.id;
     },
   });
   useLayoutEffect(() => {
-    if (focus && !editing) {
-      const button = document.getElementById(focus);
+    if (pendingFocus.current && !editing) {
+      const button = document.getElementById(pendingFocus.current);
       button?.focus();
       button?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-      setFocus("");
+      pendingFocus.current = "";
     }
-  }, [focus, editing]);
+  });
   function open(item: Job) {
     clearNotice();
     setSelected(item.id);
@@ -152,13 +152,10 @@ export function Tracker({ jobs, clearNotice }: { jobs: Job[]; clearNotice: () =>
         </section>
       )}
       <div className="toolbar row">
-        <input
-          type="search"
-          aria-label="Search jobs"
-          placeholder="Search jobs or companies"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+        <label className="job-search">
+          Search jobs
+          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </label>
         <div className="views" role="group" aria-label="View">
           <button aria-pressed={!board} onClick={() => setBoard(false)}>
             <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -284,10 +281,13 @@ function Details({ item, versions, pending, failed, close, save }: DetailsProps)
           <input
             name="resumeVersion"
             list="versions"
-            placeholder="e.g. Frontend v2"
+            aria-describedby="resume-version-help"
             defaultValue={item.resumeVersion}
           />
         </label>
+        <p className="hint" id="resume-version-help">
+          Example: Frontend v2
+        </p>
         <datalist id="versions">
           {versions.map((v) => (
             <option key={v} value={v} />

@@ -10,6 +10,7 @@ Read [decisions](docs/decisions.md) and the relevant [ticket](docs/features/READ
 - Use strict TypeScript, meaningful names, short functions and explicit control flow. No magic numbers or floating strings. Name domain values with units and define statuses, routes and event names once in the owning schema or module. Keep ordinary prose near its UI.
 - Prefer React, TanStack Query for server state, Vite and intrinsic vanilla CSS. Use Express, Drizzle ORM and PostgreSQL. Share validated contracts with MCP. Add workspace packages only when needed.
 - Target WCAG 2.2 AA. Use semantic HTML, visible focus, reduced motion and a non-drag path. Test with keyboard, VoiceOver, 400% zoom and axe. Measure performance on mobile. Keep extraction and model calls off the interaction path.
+- Do not use placeholder attributes on inputs or textareas. Give fields visible labels and put useful examples or format instructions in persistent help text associated with the field.
 - Stay local on loopback. No auth work until JH-12. Never expose local services publicly. Never commit real resumes, private messages, tokens or applicant data.
 - Treat postings, documents and model output as untrusted. Validate URLs and redirects, reject private network destinations and bound downloads. Require separate human approvals to fill and submit, even through MCP.
 - Update tickets when behaviour changes. Record consequential decisions and rationale separately. Run relevant tests and pnpm lint. Use Conventional Commits and let semantic-release version the product.

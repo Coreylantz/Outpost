@@ -43,6 +43,18 @@ test("Given a disabled provider, When I enable it and reload, Then I can review 
   try {
     await configure(false);
     await page.goto("/");
+    const menu = page.getByRole("button", { name: "Menu" });
+    await expect(settings).toBeHidden();
+    await menu.press("Enter");
+    await expect(settings).toBeVisible();
+    const trigger = await menu.boundingBox();
+    const navigation = await page.getByRole("navigation").boundingBox();
+    expect(navigation!.y).toBeGreaterThanOrEqual(trigger!.y + trigger!.height);
+    expect((await axe.analyze()).violations).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeFocused();
+    await expect(settings).toBeHidden();
+    await menu.click();
     await settings.click();
     await expect(toggle).toBeEnabled();
     await expect(toggle).not.toBeChecked();
@@ -57,7 +69,7 @@ test("Given a disabled provider, When I enable it and reload, Then I can review 
     await expect(page).toHaveURL(/\/settings$/);
     await page.reload();
     await expect(toggle).toBeChecked();
-    await page.getByRole("link", { name: "Job tracker" }).click();
+    await page.getByRole("link", { name: "Job Hunter home" }).click();
     await page.getByRole("button", { name: "Dark mode" }).click();
     await page.getByRole("button", { name: "Discover", exact: true }).click();
     await expect(dialog.getByRole("combobox")).not.toBeAttached();

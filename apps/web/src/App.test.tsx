@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, cleanup } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
@@ -156,6 +157,8 @@ it("Given disabled providers, When I enable FreeHire, Then the server confirms t
   vi.stubGlobal("fetch", request);
   const user = setup();
   expect(screen.getByRole("heading", { name: "Settings" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Job Hunter home" })).toHaveAttribute("href", "/");
+  expect(screen.getByRole("button", { name: "Menu" })).toBeVisible();
   await user.click(await screen.findByRole("switch", { name: "FreeHire" }));
   expect(await screen.findByRole("switch", { name: "FreeHire", checked: true })).toBeTruthy();
   expect(request).toHaveBeenLastCalledWith(
@@ -183,8 +186,10 @@ it("Given an enabled provider, When I preview a match, Then it is only stored af
   vi.stubGlobal("fetch", request);
   const user = setup();
   await user.click(screen.getByRole("button", { name: "Discover" }));
+  const keywords = await screen.findByRole("textbox", { name: "Keywords" });
+  expect(keywords).toHaveAccessibleDescription(/Senior frontend engineer in Toronto/);
   expect(screen.queryByRole("combobox")).toBeNull();
-  await user.type(await screen.findByLabelText("Keywords"), "frontend");
+  await user.type(keywords, "frontend");
   await user.click(screen.getByRole("button", { name: "Search" }));
   await user.click(await screen.findByText(posting.title));
   expect(request).toHaveBeenLastCalledWith(

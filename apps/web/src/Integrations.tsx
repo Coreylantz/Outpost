@@ -105,14 +105,14 @@ export function Search({ save, saving, failed }: SearchProps) {
           Keywords
           <input
             name="query"
-            placeholder="Senior frontend engineer in Toronto"
+            aria-describedby="keywords-help"
             required
             onChange={() => search.reset()}
           />
         </label>
-        <p className="hint">
-          Only your keywords and the Canada filter go to enabled services. Leave out personal
-          information.
+        <p className="hint" id="keywords-help">
+          Try “Senior frontend engineer in Toronto”. Search uses your keywords and the Canada filter
+          with enabled services. Leave out personal information.
         </p>
         <button disabled={search.isPending || saving} className="primary">
           {search.isPending ? "Searching…" : "Search"}
