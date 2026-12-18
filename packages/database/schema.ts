@@ -7,6 +7,7 @@ export const jobs = pgTable("jobs", {
   source: text().notNull().default("Legacy"),
   title: text().notNull(),
   company: text().notNull(),
+  facts: jsonb().$type<NonNullable<Job["facts"]>>().notNull().default({}),
   description: text().notNull(),
   stage: text().$type<Stage>().notNull().default("Saved"),
   resumeVersion: text("resume_version").notNull().default(""),

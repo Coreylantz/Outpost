@@ -1,3 +1,4 @@
+import { PostingSummary } from "./PostingSummary";
 import { useLoader } from "./useLoader";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -156,7 +157,7 @@ export function Search({ save, saving, failed }: SearchProps) {
           <button className="primary" disabled={saving} onClick={() => save(item)}>
             Save job
           </button>
-          <p className="description">{item.description}</p>
+          <PostingSummary item={item} />
         </details>
       ))}
     </>

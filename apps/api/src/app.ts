@@ -1,3 +1,4 @@
+import { normalize } from "./normalize";
 import express from "express";
 import {
   discoveryPath,
@@ -46,7 +47,8 @@ export function createApp(db: ReturnType<typeof connect>) {
     next();
   });
   app.get(jobsPath, async (_req, res) => {
-    res.json(await db.select().from(jobs).orderBy(desc(jobs.createdAt)));
+    const rows = await db.select().from(jobs).orderBy(desc(jobs.createdAt));
+    res.json(rows.map((row) => normalize(row)));
   });
   async function settings() {
     const flags = Object.fromEntries(
@@ -135,15 +137,15 @@ export function createApp(db: ReturnType<typeof connect>) {
       return updated;
     });
     if (!saved) return res.sendStatus(status.notFound);
-    return res.json(saved);
+    return res.json(normalize(saved));
   });
   app.post(jobsPath, async (req, res) => {
     const input = jobInput.safeParse(req.body);
     if (!input.success) return res.sendStatus(status.invalid);
     const { url } = input.data;
-    const find = async () => {
-      const [match] = await db.select().from(jobs).where(eq(jobs.url, url));
-      return match;
+    const find = async (target = url) => {
+      const [match] = await db.select().from(jobs).where(eq(jobs.url, target));
+      return match && normalize(match);
     };
     const existing = await find();
     if (existing) return res.json(existing);
@@ -155,11 +157,11 @@ export function createApp(db: ReturnType<typeof connect>) {
     if (!snapshot) return res.status(status.manual).json({ code: manualEntryCode });
     const [saved] = await db
       .insert(jobs)
-      .values({ ...snapshot, source: manual ? (snapshot.source ?? "Manual") : "Direct" })
+      .values({ ...normalize(snapshot), source: manual ? (snapshot.source ?? "Manual") : "Direct" })
       .onConflictDoNothing({ target: jobs.url })
       .returning();
     if (saved) return res.status(status.created).json(saved);
-    return res.json(await find());
+    return res.json(await find(snapshot.url));
   });
   const handleError: express.ErrorRequestHandler = (error, _req, res, _next) => {
     res.sendStatus(error.expose ? error.status : status.internal);

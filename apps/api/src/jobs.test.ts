@@ -59,9 +59,18 @@ describe.runIf(databaseUrl)("job persistence", () => {
     await api.post(jobsPath).send({ url }).expect(unprocessable, { code: manualEntryCode });
     const { body } = await api
       .post(jobsPath)
-      .send({ url, ...fields })
+      .send({
+        url,
+        ...fields,
+        description: "Build apps\nRequirements\nReact\nBenefits\nFree lunch",
+      })
       .expect(created);
-    expect(job.parse(body)).toMatchObject({ url, source: "Manual", ...fields });
+    expect(job.parse(body)).toMatchObject({
+      url,
+      source: "Manual",
+      ...fields,
+      facts: { requirements: ["React"] },
+    });
     await api
       .post(jobsPath)
       .send({ url: url + "?utm_source=feed" })

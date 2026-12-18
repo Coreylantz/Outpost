@@ -232,3 +232,17 @@ test("Given no theme preference, When the system changes, Then the app follows i
   await page.reload();
   await expect(mode).toHaveAttribute("aria-pressed", "true");
 });
+
+for (const path of ["/", "/settings"]) {
+  test(`Given ${path}, When I activate the first keyboard link, Then focus skips to main content`, async ({
+    page,
+  }) => {
+    await page.goto(path);
+    await page.getByRole("main").waitFor();
+    await page.keyboard.press("Tab");
+    const skip = page.getByRole("link", { name: "Skip to main content" });
+    await expect(skip).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("main")).toBeFocused();
+  });
+}

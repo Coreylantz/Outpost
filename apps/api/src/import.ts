@@ -1,3 +1,4 @@
+import { normalize } from "./normalize";
 import { constants as http } from "node:http2";
 import { lookup } from "node:dns";
 import { get as httpGet, type IncomingMessage } from "node:http";
@@ -87,11 +88,22 @@ export async function importPosting(url: string) {
     if (bytes > maxBytes) return;
     chunks.push(chunk);
   }
-  return extractPosting(url, Buffer.concat(chunks).toString());
+  return extractPosting(current.href, Buffer.concat(chunks).toString());
 }
 
 export function extractPosting(url: string, html: string) {
   const $ = load(html);
+  const canonical = $('link[rel="canonical"]').attr("href");
+  if (canonical && URL.canParse(canonical, url)) {
+    const target = new URL(canonical, url);
+    if (
+      target.origin === new URL(url).origin &&
+      target.pathname !== "/" &&
+      !target.username &&
+      !target.password
+    )
+      url = target.href;
+  }
   for (const script of $('script[type="application/ld+json"]').toArray()) {
     let data;
     try {
@@ -102,16 +114,24 @@ export function extractPosting(url: string, html: string) {
     for (const item of [data].flat().flatMap((entry) => entry?.["@graph"] ?? entry)) {
       if (![item?.["@type"]].flat().includes("JobPosting") || typeof item.description !== "string")
         continue;
-      const description = load(item.description);
-      description("script, style").remove();
-      description("p, li, br, div").after("\n");
+      const [location] = [item.jobLocation].flat();
+      const address = location?.address;
+      const [employment] = [item.employmentType].flat();
       const parsed = posting.safeParse({
         url,
         title: item.title,
         company: item.hiringOrganization?.name,
-        description: description.root().text(),
+        description: item.description,
       });
-      if (parsed.success) return parsed.data;
+      if (parsed.success)
+        return normalize(parsed.data, {
+          location:
+            [address?.addressLocality, address?.addressRegion].filter(Boolean).join(", ") ||
+            address?.addressCountry,
+          workMode: item.jobLocationType === "TELECOMMUTE" ? "Remote" : undefined,
+          employment,
+          skills: item.skills,
+        });
     }
   }
 
@@ -132,5 +152,5 @@ export function extractPosting(url: string, html: string) {
       $('meta[property="og:site_name"]').attr("content"),
     description: description.text(),
   });
-  if (parsed.success) return parsed.data;
+  if (parsed.success) return normalize(parsed.data);
 }

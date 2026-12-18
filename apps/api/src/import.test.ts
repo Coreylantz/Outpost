@@ -66,7 +66,10 @@ it("follows a safe relative redirect and rejects downgrade, credentials, private
   );
   let location = "/final";
   try {
-    expect(await importPosting(url)).toMatchObject({ title: "Engineer", url });
+    expect(await importPosting(url)).toMatchObject({
+      title: "Engineer",
+      url: "https://example.org/final",
+    });
     for (location of [
       "http://example.org/final",
       "https://someone@example.org/final",
@@ -86,4 +89,38 @@ it("does not mistake generic product metadata for a vacancy", () => {
   const html =
     '<meta property="og:site_name" content="Shop"><h1>Desk</h1><div itemprop="description">A desk</div>';
   expect(extractPosting("https://example.org", html)).toBeUndefined();
+});
+it("uses a same-site canonical posting and extracts structured role fields", () => {
+  const data = {
+    "@type": "JobPosting",
+    title: "Developer",
+    hiringOrganization: { name: "Example" },
+    jobLocation: { address: { addressLocality: "Toronto" } },
+    description: "<p>Build apps.</p><h2>Requirements</h2><ul><li>TypeScript</li></ul>",
+  };
+  expect(
+    extractPosting(
+      "https://example.org/share",
+      `<link rel="canonical" href="/jobs/dev?utm_source=x"><script type="application/ld+json">${JSON.stringify(data)}</script>`,
+    ),
+  ).toMatchObject({
+    url: "https://example.org/jobs/dev",
+    description: "Build apps.",
+    facts: { location: "Toronto", requirements: ["TypeScript"] },
+  });
+});
+it("preserves CA when supplied as a region", () => {
+  const data = {
+    "@type": "JobPosting",
+    title: "Engineer",
+    hiringOrganization: { name: "Studio" },
+    description: "Build apps",
+    jobLocation: { address: { addressRegion: "CA" } },
+  };
+  expect(
+    extractPosting(
+      "https://example.org/job",
+      `<script type="application/ld+json">${JSON.stringify(data)}</script>`,
+    )?.facts?.location,
+  ).toBe("CA");
 });

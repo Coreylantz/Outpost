@@ -73,3 +73,57 @@ it.each([
     "Search unavailable",
   );
 });
+it("maps employer IDs, skills and requirements without returning raw text", async () => {
+  const row = {
+    ...example,
+    company: "Atlassian",
+    external_id: "globalcareers-atlassian.icims.com:27184",
+    url: "",
+    apply_url: "https://freehire.me/go/role",
+    work_mode: "remote",
+    location: "Canada",
+    skills: ["React", "React"],
+    enrichment: { requirements: [{ text: "Build interfaces" }] },
+    description: "Build tools.\nBenefits\nUnrelated text",
+  };
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ data: [row] })));
+  expect(await searchProvider({ provider: "FreeHire", query })).toMatchObject([
+    {
+      url: "https://www.atlassian.com/company/careers/details/27184",
+      description: "Build tools.",
+      facts: {
+        location: "Canada",
+        workMode: "Remote",
+        skills: ["React"],
+        requirements: ["Build interfaces"],
+      },
+    },
+  ]);
+});
+it("uses the employer posting for a verified requisition and Workday for other roles", async () => {
+  const rows = ["Senior-Software-Developer--Grow_REQ-1507", "Developer_REQ-123"].map((slug) => ({
+    ...example,
+    external_id: "clio.wd3.myworkdayjobs.com/ClioCareerSite:/job/Toronto/" + slug,
+    url: "",
+    apply_url: "https://freehire.me/go/" + slug,
+  }));
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ data: rows })));
+  expect((await searchProvider({ provider: "FreeHire", query })).map((item) => item.url)).toEqual([
+    "https://www.clio.com/about/careers/job_posting-3-6783/",
+    "https://clio.wd3.myworkdayjobs.com/ClioCareerSite/job/Toronto/Developer_REQ-123",
+  ]);
+});
+it("recognizes marked headings and wrapped bullets in a provider description", async () => {
+  const description =
+    "About the company\n**********\n*Summary:*\n**********\nBuild tools.\n**A day in the life:**\n* \nReview code\nwith teammates\n**What you may have:**\n* \nTypeScript\n**Benefits**\nFree lunch";
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(Response.json({ data: [{ ...example, description }] })),
+  );
+  expect(await searchProvider({ provider: "FreeHire", query })).toMatchObject([
+    {
+      description: "Build tools.",
+      facts: { responsibilities: ["Review code with teammates"], requirements: ["TypeScript"] },
+    },
+  ]);
+});

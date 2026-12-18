@@ -1,3 +1,4 @@
+import { normalize } from "./normalize";
 import { posting, type DiscoveryQuery, type providers, type Posting } from "@job-hunter/contracts";
 
 // Bound one interactive search to a single page, including decoded response bytes.
@@ -23,6 +24,28 @@ async function readPage(response: Response) {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
+}
+
+// Verified 2026-12-17 via the employer page's Apply href (Workday URL + /apply).
+// The public page and ATS use different IDs. Match the entire posting URL to avoid
+// saving the same role twice when it is already tracked under its careers link.
+const employerPages = new Map([
+  [
+    "https://clio.wd3.myworkdayjobs.com/ClioCareerSite/job/Toronto/Senior-Software-Developer--Grow_REQ-1507",
+    "https://www.clio.com/about/careers/job_posting-3-6783/",
+  ],
+]);
+
+function freeHireLink(row: Record<string, unknown>) {
+  const external = typeof row.external_id === "string" ? row.external_id : "";
+  const id = external.match(/^globalcareers-atlassian\.icims\.com:(?<id>\d+)$/)?.groups?.id;
+  if (id) return "https://www.atlassian.com/company/careers/details/" + id;
+  if (typeof row.url === "string" && row.url) return employerPages.get(row.url) ?? row.url;
+  if (/^[a-z0-9-]+\.wd\d+\.myworkdayjobs\.com\/[\w-]+:\/job\/[\w%/-]+$/i.test(external)) {
+    const workday = "https://" + external.replace(":", "");
+    return employerPages.get(workday) ?? workday;
+  }
+  return row.apply_url;
 }
 
 function jsearchLink(row: Record<string, unknown>) {
@@ -75,9 +98,34 @@ export async function searchProvider({ provider, query }: ProviderSearch): Promi
       title: free ? row.title : row.job_title,
       company: free ? row.company : row.employer_name,
       description: free ? row.description : row.job_description,
-      url: free ? row.url || row.apply_url : jsearchLink(row),
+      url: free ? freeHireLink(row) : jsearchLink(row),
     });
-    if (result.success && !unique.has(result.data.url)) unique.set(result.data.url, result.data);
+    if (!result.success || unique.has(result.data.url)) continue;
+    const enrichment = isRecord(row.enrichment) ? row.enrichment : {};
+    const highlights = isRecord(row.job_highlights) ? row.job_highlights : {};
+    const requirements = Array.isArray(enrichment.requirements)
+      ? enrichment.requirements.filter(isRecord).map((item) => item.text)
+      : undefined;
+    unique.set(
+      result.data.url,
+      normalize(
+        result.data,
+        free
+          ? {
+              location: row.location,
+              workMode: row.work_mode,
+              skills: row.skills,
+              requirements,
+            }
+          : {
+              location: row.job_city || row.job_country,
+              workMode: row.job_is_remote === true ? "Remote" : undefined,
+              employment: row.job_employment_type,
+              requirements: highlights.Qualifications,
+              responsibilities: highlights.Responsibilities,
+            },
+      ),
+    );
   }
   return [...unique.values()];
 }

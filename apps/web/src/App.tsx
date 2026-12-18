@@ -241,6 +241,9 @@ export function App() {
   }, [dark]);
   return (
     <div className="workspace" data-theme={dark ? "dark" : "light"}>
+      <a className="skip" href="#main">
+        Skip to main content
+      </a>
       <header>
         <div className="wrap row">
           <a className="brand" href="/" aria-label="Job Hunter home">
@@ -292,7 +295,7 @@ export function App() {
         </div>
       </header>
       {isSettings ? (
-        <main className="wrap settings">
+        <main id="main" tabIndex={-1} className="wrap settings">
           <h1>Settings</h1>
           <section aria-labelledby="integration-title">
             <h2 id="integration-title">Integrations</h2>
@@ -300,7 +303,7 @@ export function App() {
           </section>
         </main>
       ) : (
-        <main className="wrap">
+        <main id="main" tabIndex={-1} className="wrap">
           <div className="row">
             <h1>Job tracker</h1>
             <div className="row">

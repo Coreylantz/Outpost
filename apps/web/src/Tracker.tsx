@@ -1,3 +1,4 @@
+import { PostingSummary } from "./PostingSummary";
 import { useLoader } from "./useLoader";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -251,6 +252,7 @@ function Details({ item, versions, pending, failed, close, save }: DetailsProps)
           Original posting ↗
         </a>
       </p>
+      <PostingSummary item={item} />
       {item.source && <p className="hint">Source · {item.source}</p>}
       <form
         onSubmit={(e) => {
@@ -317,8 +319,6 @@ function Details({ item, versions, pending, failed, close, save }: DetailsProps)
         </p>
       ))}
       <p>Saved · {new Date(item.createdAt).toLocaleString()}</p>
-      <h3>Job description</h3>
-      <p className="description">{item.description}</p>
     </dialog>
   );
 }

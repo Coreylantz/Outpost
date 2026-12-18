@@ -1,6 +1,6 @@
 # Job Hunter
 
-A local job search PWA. Save a posting from its public URL, then open the saved copy even if the original disappears. Pages with JobPosting JSON-LD can import automatically. The importer also checks safe redirects and marked HTML descriptions. For blocked pages, use **Add job → Paste text**. Enter the title, company and description on separate lines, review the fields and supply the original link.
+A local job search PWA. Save a posting from its public URL, then open the saved role summary even if the original disappears. Pages with JobPosting JSON-LD can import automatically. The importer also checks safe redirects and marked HTML descriptions. For blocked pages, use **Add job → Paste text**. Enter the title, company and description on separate lines, review the fields and supply the original link.
 
 Open a job title to edit its stage, resume version label, notes and follow-up date. Due follow-ups appear on the local calendar day. Each stage change records the current resume label. Resume file uploads are planned separately.
 
@@ -46,7 +46,7 @@ Use the example credentials only for local development. Keep DATABASE_URL server
 
 Run `pnpm dev:api` and `pnpm dev:web` in separate terminals. Open [Job tracker](http://127.0.0.1:5173). To try installation or offline behaviour, replace the web dev server with `pnpm build` followed by `pnpm --filter @job-hunter/web preview` and open [the built app](http://127.0.0.1:4173).
 
-Optional `pnpm db:seed` inserts two fictional examples into the Compose development database. Repeating it preserves existing rows. To generate a migration after editing the schema, run `pnpm --filter @job-hunter/database exec drizzle-kit generate --dialect postgresql --schema ./schema.ts`, review the SQL and commit the migration.
+Optional `pnpm db:seed` inserts two real posting summaries from [Clio](https://www.clio.com/about/careers/job_posting-3-6783/) and [Atlassian](https://www.atlassian.com/company/careers/details/27184) into the Compose development database. Repeating it preserves existing rows. These are dated snapshots. Check availability on the employer site. To generate a migration after editing the schema, run `pnpm --filter @job-hunter/database exec drizzle-kit generate --dialect postgresql --schema ./schema.ts`, review the SQL and commit the migration.
 
 ## Verify changes
 

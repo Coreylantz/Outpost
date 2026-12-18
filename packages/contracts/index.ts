@@ -29,10 +29,22 @@ const link = z.strictObject({
     .pipe(z.string().max(maxUrlLength)),
 });
 // Bound untrusted imports while allowing long role names and multi-page vacancy text.
-const maxLabelLength = 250;
+export const maxLabelLength = 250;
 const maxDescriptionLength = 50000;
 const label = z.string().trim().nonempty().max(maxLabelLength);
+export const maxHighlights = 12;
+const highlights = z.array(label).max(maxHighlights).optional();
 export const posting = link.extend({
+  facts: z
+    .strictObject({
+      location: label.optional(),
+      workMode: label.optional(),
+      employment: label.optional(),
+      skills: highlights,
+      responsibilities: highlights,
+      requirements: highlights,
+    })
+    .optional(),
   source: z.enum(["Direct", "FreeHire", "JSearch", "Paste", "Manual", "Legacy"]).optional(),
   title: label,
   company: label,

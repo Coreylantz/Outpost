@@ -35,10 +35,21 @@ afterEach(() => {
   history.replaceState(null, "", "/");
   vi.unstubAllGlobals();
 });
-it("Given a saved job, When I open it, Then I see the original description and link", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json([posting])));
+it("Given a saved job, When I open it, Then I see the summary, requirements and link", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValue(
+        Response.json([
+          { ...posting, facts: { location: "Toronto", requirements: ["Build interfaces"] } },
+        ]),
+      ),
+  );
   const user = setup();
   await user.click(await screen.findByRole("button", { name: /Developer/ }));
+  expect(screen.getByText("Toronto")).toBeVisible();
+  expect(screen.getByText("Build interfaces")).toBeVisible();
   expect(screen.getByText(posting.description)).toBeTruthy();
   expect(screen.getByRole("link", { name: /Original posting/ }).getAttribute("href")).toBe(
     posting.url,
