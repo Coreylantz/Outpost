@@ -1,13 +1,13 @@
 # Scheduled discovery · Proposed
 
-Replace manual discovery with an inbox. Keep **Add job** for an intentional import. Existing settings and provider behaviour remain in effect until these tickets ship.
+Use one saved preference profile for scheduled and manually triggered runs. Keep intentional imports independent. See the [live data investigation and proposed run contract](posting-data.md). These changes are planned.
 
 ## Delivery order
 
 1. [Remember postings](features/JH-16-posting-identity.md). Backfill identities from tracked jobs before the first run. Route pasted text, links and scheduled matches through one deduplication step.
-2. [Verify destinations](features/JH-17-employer-links.md). Remove provider fallbacks on every screen. Separate the source label from the verified outbound URL.
+2. [Verify destinations](features/JH-17-employer-links.md). Exclude provider redirects from outbound URLs. Separate the source label from the verified outbound URL.
 3. [Schedule free discovery](features/JH-15-providers.md). Start with one approved preference profile. Keep paid and metered integrations out of the flow.
-4. [Review matches](features/JH-06-discover-jobs.md). Replace Discover with New and Reviewed. Save moves a match into the existing tracker. Dismiss keeps its identity. Neither action starts an application.
+4. [Review matches](features/JH-06-discover-jobs.md). Keep discovery state separate from application tracking. Save links an opportunity to the tracker. Dismiss keeps its identity. Neither action starts an application.
 
 ## Minimal index
 

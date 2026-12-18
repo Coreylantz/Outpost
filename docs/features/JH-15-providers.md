@@ -1,6 +1,6 @@
-# JH-15 · Discover from free sources · Ready
+# JH-15 · Run saved discovery · Ready
 
-I want discovery to run without an API bill or a search button.
+I can let the backend find jobs once or twice daily and trigger the same search whenever I want.
 
-- [ ] Each scheduled run uses only enabled, free sources with employer or applicant tracking system (ATS) origin filters. No metered fallback or per-result searches.
-- [ ] A missed run catches up once when the backend resumes. Failed or overlapping runs preserve my inbox and never duplicate a job.
+- [ ] Both triggers read my saved keywords, preferences and enabled free sources. A manual run accepts no search parameters and leaves the schedule unchanged.
+- [ ] Missed runs catch up once. Overlapping triggers share one run. Repeating a run preserves review decisions and returns only newly discovered matches as new.

@@ -1,0 +1,50 @@
+{
+  "company": "OpenTable",
+  "title": "Senior Frontend Engineer - Hospitality",
+  "source": "FreeHire",
+  "origin": {
+    "system": "greenhouse",
+    "board": "opentable",
+    "postingId": "8769525002",
+    "requisitionId": "R-107990",
+    "sourceSlug": "senior-frontend-engineer-hospitality-opentable-lnbf6n7a"
+  },
+  "url": "https://job-boards.greenhouse.io/opentable/jobs/8769525002",
+  "publishedAt": "2026-09-16T20:29:18Z",
+  "employerUpdatedAt": "2026-12-02T18:46:41Z",
+  "facts": {
+    "team": "Product Engineering",
+    "category": "frontend",
+    "seniority": "senior",
+    "location": "Toronto, Canada",
+    "workMode": "hybrid",
+    "skills": [
+      "accessibility",
+      "ai",
+      "claude-code",
+      "cursor",
+      "cypress",
+      "developer-experience",
+      "grafana",
+      "javascript",
+      "leadership-development",
+      "nodejs",
+      "observability",
+      "react",
+      "react-testing-library",
+      "redux",
+      "sentry",
+      "slack",
+      "test-automation",
+      "typescript",
+      "webpack"
+    ],
+    "compensation": {
+      "currency": "CAD",
+      "minimum": 140000,
+      "maximum": 160000,
+      "basis": "Includes commission or bonuses",
+      "source": "employer"
+    }
+  }
+}
