@@ -1,5 +1,13 @@
 import { expect, it } from "vitest";
-import { intermediary, discoveryQuery, jobInput, normalizeUrl, trackingUpdate } from "./index";
+import {
+  openLink,
+  jobsPath,
+  intermediary,
+  discoveryQuery,
+  jobInput,
+  normalizeUrl,
+  trackingUpdate,
+} from "./index";
 
 it("ignores tracking parameters while preserving job identifiers", () => {
   expect(normalizeUrl("https://EXAMPLE.org/jobs?utm_source=email&id=abc")).toBe(
@@ -64,4 +72,10 @@ it("uses the LinkedIn posting ID across regional and tracked job links only", ()
 it("distinguishes Google careers from job search results", () => {
   expect(intermediary("https://careers.google.com/jobs/123")).toBe(false);
   expect(intermediary("https://www.google.com/search?q=developer")).toBe(true);
+});
+it("only accepts guarded opportunities as save inputs", () => {
+  const id = crypto.randomUUID();
+  const fields = { title: "Developer", company: "Acme", description: "Build things" };
+  expect(jobInput.safeParse({ ...fields, url: openLink(id) }).success).toBe(true);
+  expect(jobInput.safeParse({ ...fields, url: openLink(id, jobsPath) }).success).toBe(false);
 });

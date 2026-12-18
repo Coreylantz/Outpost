@@ -1,7 +1,13 @@
 import { z } from "zod";
 
+export const postingId = z.uuid();
 export const jobsPath = "/api/jobs";
-export const apiPort = 3001;
+const defaultApiPort = 3001;
+const maxPort = 65535;
+const configuredPort = process.env.JOB_HUNTER_API_PORT;
+export const apiPort = configuredPort
+  ? z.coerce.number().int().positive().max(maxPort).parse(configuredPort)
+  : defaultApiPort;
 export const manualEntryCode = "MANUAL_ENTRY_REQUIRED";
 export function normalizeUrl(value: string) {
   const url = new URL(value);
@@ -33,6 +39,9 @@ export const maxLabelLength = 250;
 const maxDescriptionLength = 50000;
 const label = z.string().trim().nonempty().max(maxLabelLength);
 export const maxHighlights = 12;
+// Bound untrusted tags to 125,000 characters per role (500 labels at 250 each),
+// independent of the much shorter list of highlights displayed in a summary.
+export const maxSkills = 500;
 const highlights = z.array(label).max(maxHighlights).optional();
 export const posting = link.extend({
   facts: z
@@ -40,7 +49,19 @@ export const posting = link.extend({
       location: label.optional(),
       workMode: label.optional(),
       employment: label.optional(),
-      skills: highlights,
+      skills: z.array(label).max(maxSkills).optional(),
+      category: label.optional(),
+      seniority: label.optional(),
+      team: label.optional(),
+      minimumYears: z.number().nonnegative().optional(),
+      compensation: z
+        .strictObject({
+          minimum: z.number().nonnegative(),
+          maximum: z.number().nonnegative(),
+          currency: label,
+          period: label,
+        })
+        .optional(),
       responsibilities: highlights,
       requirements: highlights,
     })
@@ -50,7 +71,24 @@ export const posting = link.extend({
   company: label,
   description: z.string().trim().nonempty().max(maxDescriptionLength),
 });
-export const jobInput = z.union([link, posting]);
+export const localOrigin = "http://127.0.0.1:" + apiPort;
+export const opportunitiesPath = "/api/opportunities";
+export const openLink = (id: string, path = opportunitiesPath) =>
+  localOrigin + path + "/" + id + "/open";
+export function guardedId(value: string) {
+  const idPosition = -2;
+  const id = value.split("/").at(idPosition);
+  return id &&
+    postingId.safeParse(id).success &&
+    (value === openLink(id) || value === openLink(id, jobsPath))
+    ? id
+    : undefined;
+}
+const guarded = z.string().refine(guardedId);
+const displayPosting = posting.extend({ url: z.union([link.shape.url, guarded]) });
+export const jobInput = z
+  .union([link, displayPosting])
+  .refine(({ url }) => !url.startsWith(localOrigin + jobsPath + "/"));
 export const stages = [
   "Saved",
   "Applied",
@@ -75,8 +113,8 @@ export const trackingUpdate = tracking
   .refine((data) => Boolean(Object.keys(data).length));
 export type TrackingUpdate = z.infer<typeof trackingUpdate>;
 export const stageEvent = z.strictObject({ stage, resumeVersion, at: z.iso.datetime() });
-export const job = posting.extend({
-  id: z.uuid(),
+export const job = displayPosting.extend({
+  id: postingId,
   createdAt: z.iso.datetime(),
   stage: stage.default("Saved"),
   resumeVersion: resumeVersion.default(""),
@@ -100,7 +138,7 @@ export const integrations = z.strictObject({
   jsearchConfigured: z.boolean(),
 });
 export const discoveryQuery = z.strictObject({ query: label });
-export const results = posting.array();
+export const results = displayPosting.array();
 export type DiscoveryQuery = z.infer<typeof discoveryQuery>;
 export type Integrations = z.infer<typeof integrations>;
 
@@ -121,3 +159,54 @@ export function intermediary(url: string) {
 
 export const exclusionsPath = discoveryPath + "/exclusions";
 export const exclusionUpdate = z.strictObject({ company: label, excluded: z.boolean() });
+
+export const discoveryBase = "/api/discovery";
+export const preferencesPath = discoveryBase + "/preferences";
+export const runsPath = discoveryBase + "/runs";
+export const importsPath = discoveryBase + "/imports";
+// Limit each preference list to a short personal shortlist to bound query and matching costs.
+const maxCriteria = 20;
+const criteria = z.array(label).max(maxCriteria);
+const criteriaFields = z.strictObject({
+  roles: criteria,
+  seniority: criteria,
+  locations: criteria,
+  workModes: criteria,
+  minimumAnnualCad: z.number().positive(),
+});
+export const preferences = z.strictObject({
+  preferred: criteriaFields.partial().optional(),
+  roles: criteria.nonempty(),
+  seniority: criteria.default([]),
+  locations: criteria.default([]),
+  remoteCanada: z.boolean().default(false),
+  workModes: criteria.default([]),
+  keywords: criteria.default([]),
+  requiredKeywords: criteria.default([]),
+  excludedKeywords: criteria.default([]),
+  minimumAnnualCad: criteriaFields.shape.minimumAnnualCad.optional(),
+  schedule: z.enum(["paused", "daily", "twice"]).default("paused"),
+});
+export type Preferences = z.infer<typeof preferences>;
+export const reviewUpdate = z.strictObject({ review: z.enum(["reviewed", "dismissed", "saved"]) });
+export const manualImport = z.union([
+  link,
+  posting.omit({ source: true }).partial({ url: true }),
+  z.strictObject({
+    text: z.string().trim().nonempty().max(maxDescriptionLength),
+    url: link.shape.url.optional(),
+  }),
+]);
+export const noOverrides = z.strictObject({});
+export type Role = Omit<Posting, "url"> & {
+  url?: string;
+  origin?: string;
+  externalId?: string;
+  publishedAt?: string;
+  fingerprint?: string;
+  closed?: boolean;
+};
+export type RunCounts = Record<
+  "fetched" | "new" | "known" | "excluded" | "unresolved" | "closed",
+  number
+>;

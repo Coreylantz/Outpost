@@ -12,7 +12,33 @@ The app has no authentication. Keep it on loopback. The offline shell lets you r
 
 ## Search integrations
 
-The current build supports manual search through **Settings → Integrations** and **Discover**. Direct import starts on and search providers start off. Enable FreeHire for free Canadian searches. Keep JSearch disabled because it can spend credits. The [discovery plan](docs/discovery.md) describes the planned move to free, preference-based runs.
+Enable FreeHire in **Settings → Integrations**. Only free Canadian discovery is available. Direct controls public imports and employer checks. JSearch is disabled even if a key exists.
+
+The [discovery backend](docs/discovery.md) works without the browser. Keep PostgreSQL and `pnpm dev:api` running. The current Discover screen still asks for text but the server always runs the saved search. Preferences, review decisions and imports without a URL are available through the API.
+
+### Local API
+
+Save the full profile with `PUT /api/discovery/preferences`. Read it with `GET` before changing it.
+
+```json
+{
+  "roles": ["frontend"],
+  "seniority": ["senior"],
+  "locations": ["Toronto"],
+  "remoteCanada": true,
+  "keywords": ["React", "TypeScript"],
+  "schedule": "twice"
+}
+```
+
+Preferred keywords raise a match’s rank. Use `requiredKeywords` or `excludedKeywords` for hard filters. Optional `workModes` and `minimumAnnualCad` filter known values. To rank by a criterion without requiring it, add a `preferred` object with any of `roles`, `seniority`, `locations`, `workModes` or `minimumAnnualCad`. FreeHire receives the requested roles, seniority and preferred keywords. Company exclusions stay local.
+
+- `daily` runs at 8 am Toronto time. `twice` adds 4 pm. `paused` stops automatic runs. The API catches up the latest missed slot on restart.
+- [Run history](http://127.0.0.1:3001/api/discovery/runs) shows the last 50 attempts. POST an empty request to the same address to run early. Each run reads up to three pages of 20.
+- [Unread opportunities](http://127.0.0.1:3001/api/opportunities) remain available across runs. [All records](http://127.0.0.1:3001/api/opportunities?all=true) include tracked, dismissed and filtered roles.
+- Send JSON to `POST /api/discovery/imports` with `url` or `text` or both. Put title, company and description on separate lines. Blocked sites may require pasted text.
+- Send `{"review":"reviewed"}`, `{"review":"dismissed"}` or `{"review":"saved"}` to `PATCH /api/opportunities/:id`. Saving creates one tracker entry.
+- Send `{}` to `POST /api/opportunities/:id/verify`. Only verified roles have a local link that rechecks the destination before opening it.
 
 [Company exclusions](docs/features/JH-18-company-exclusions.md) apply to discovery. Existing records and deliberate imports remain available.
 
@@ -46,7 +72,7 @@ Use the example credentials only for local development. Keep DATABASE_URL server
 
 ## Run locally
 
-Run `pnpm dev:api` and `pnpm dev:web` in separate terminals. Open [Job tracker](http://127.0.0.1:5173). To try installation or offline behaviour, replace the web dev server with `pnpm build` followed by `pnpm --filter @job-hunter/web preview` and open [the built app](http://127.0.0.1:4173).
+Run `pnpm dev:api` and `pnpm dev:web` in separate terminals. If another worktree uses port 3001, export `JOB_HUNTER_API_PORT=3002` in both terminals and use that port for API links and Playwright. Open [Job tracker](http://127.0.0.1:5173). To try installation or offline behaviour, replace the web dev server with `pnpm build` followed by `pnpm --filter @job-hunter/web preview` and open [the built app](http://127.0.0.1:4173).
 
 Optional `pnpm db:seed` inserts two real posting summaries from [Clio](https://www.clio.com/about/careers/job_posting-3-6783/) and [Atlassian](https://www.atlassian.com/company/careers/details/27184) into the Compose development database. Repeating it preserves existing rows. These are dated snapshots. Check availability on the employer site. To generate a migration after editing the schema, run `pnpm --filter @job-hunter/database exec drizzle-kit generate --dialect postgresql --schema ./schema.ts`, review the SQL and commit the migration.
 

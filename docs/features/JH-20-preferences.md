@@ -1,6 +1,6 @@
-# JH-20 · Save discovery preferences · Ready
+# JH-20 · Save discovery preferences · In review
 
 I can define the work I want without uploading a resume.
 
-- [ ] I can distinguish requirements from preferences for roles, keywords, seniority, location, work arrangements and pay. I can exclude companies.
-- [ ] Changing my criteria reconsiders known roles without undoing earlier decisions. Missing information alone never counts as a confirmed mismatch.
+- [x] I can distinguish requirements from preferences for roles, keywords, seniority, location, work arrangements and pay. I can exclude companies.
+- [x] Changing my criteria reconsiders known roles without undoing earlier decisions. Missing information alone never counts as a confirmed mismatch.

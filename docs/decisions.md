@@ -12,8 +12,9 @@ These choices guide the [discovery plan](discovery.md). The [feature tickets](fe
 | D26 | One opportunity can have several sources and an optional application. | A new listing of the same role should respect my decision. A closed listing doesn’t mean my application was rejected.                         |
 | D27 | Separate local review from permission to open a link. Clarifies D23.  | I can assess a credible match while verification is uncertain. Only a verified, active employer or approved hiring platform posting may open. |
 | D28 | Validate saved searches before scheduling them.                       | A repeated search should explain empty results, respect exclusions and surface no duplicates. A resume and AI are optional.                   |
+| D29 | Check individual destinations when requested.                         | Avoid contacting every employer on every run. A matching active listing and a reachable destination without redirects are both required.      |
 
-D26–D28 were recorded on 2026-12-18.
+D26–D29 were recorded on 2026-12-18.
 
 ## Earlier decisions
 

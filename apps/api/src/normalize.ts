@@ -1,5 +1,5 @@
 import { load } from "cheerio";
-import { maxLabelLength, maxHighlights, type Posting } from "@job-hunter/contracts";
+import { maxLabelLength, maxSkills, maxHighlights, type Posting } from "@job-hunter/contracts";
 
 const start = 0;
 const summaryLength = 360;
@@ -8,12 +8,12 @@ function field(value: unknown) {
   if (typeof value !== "string") return;
   return value.replace(/\s+/g, " ").trim().slice(start, maxLabelLength) || undefined;
 }
-function list(value: unknown) {
+function list(value: unknown, limit = maxHighlights) {
   const items = [value]
     .flat()
     .map(field)
     .filter((item): item is string => !!item);
-  return items.length ? [...new Set(items)].slice(start, maxHighlights) : undefined;
+  return items.length ? [...new Set(items)].slice(start, limit) : undefined;
 }
 
 type Metadata = Partial<Record<keyof NonNullable<Posting["facts"]>, unknown>>;
@@ -83,10 +83,11 @@ export function normalize<T extends { description: string; facts?: Posting["fact
       : summary;
   const mode = field(metadata.workMode)?.toLowerCase();
   const facts = {
+    ...item.facts,
     location: field(metadata.location),
     workMode: mode && mode.replace(/^./, (letter) => letter.toUpperCase()),
     employment: field(metadata.employment),
-    skills: list(metadata.skills),
+    skills: list(metadata.skills, maxSkills),
     responsibilities: list(metadata.responsibilities) ?? list(duties),
     requirements: list(metadata.requirements) ?? list(requirements),
   };

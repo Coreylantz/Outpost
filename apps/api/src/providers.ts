@@ -1,20 +1,22 @@
-import { isEmployerBoard } from "./employer";
+import { createHash } from "node:crypto";
 import { normalize } from "./normalize";
 import {
   intermediary,
+  postingId,
   posting,
   type DiscoveryQuery,
   type providers,
-  type Posting,
+  type Role,
+  type Preferences,
 } from "@job-hunter/contracts";
 
-// Bound one interactive search to a single page, including decoded response bytes.
-const pageSize = 20;
+// Bound each page, including decoded response bytes.
+export const pageSize = 20;
 const maxBytes = 2_000_000;
 const timeoutMs = 10_000;
 const unavailable = "Search unavailable";
 
-async function readPage(response: Response) {
+export async function readPage(response: Response) {
   if (!response.ok || !response.body || Number(response.headers.get("content-length")) > maxBytes) {
     await response.body?.cancel();
     throw new Error(unavailable);
@@ -26,10 +28,10 @@ async function readPage(response: Response) {
     if (bytes > maxBytes) throw new Error(unavailable);
     chunks.push(chunk);
   }
-  return JSON.parse(Buffer.concat(chunks).toString()) as { data?: unknown };
+  return JSON.parse(Buffer.concat(chunks).toString()) as Record<string, unknown>;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
@@ -50,6 +52,11 @@ function freeHireLink(row: Record<string, unknown>) {
   if (board) return "https://job-boards.greenhouse.io/" + board.company + "/jobs/" + board.job;
   const id = external.match(/^globalcareers-atlassian\.icims\.com:(?<id>\d+)$/)?.groups?.id;
   if (id) return "https://www.atlassian.com/company/careers/details/" + id;
+  const hosted = external.match(/^(?<board>[a-z0-9_%.-]+):(?<id>[a-z0-9-]+)$/i)?.groups;
+  if (hosted && postingId.safeParse(hosted.id).success) {
+    if (row.source === "ashby") return "https://jobs.ashbyhq.com/" + hosted.board + "/" + hosted.id;
+    if (row.source === "lever") return "https://jobs.lever.co/" + hosted.board + "/" + hosted.id;
+  }
   if (typeof row.url === "string" && row.url) return employerPages.get(row.url) ?? row.url;
   if (/^[a-z0-9-]+\.wd\d+\.myworkdayjobs\.com\/[\w-]+:\/job\/[\w%/-]+$/i.test(external)) {
     const workday = "https://" + external.replace(":", "");
@@ -58,91 +65,95 @@ function freeHireLink(row: Record<string, unknown>) {
   return row.apply_url;
 }
 
-function jsearchLink(row: Record<string, unknown>) {
-  const options = Array.isArray(row.apply_options) ? row.apply_options.filter(isRecord) : [];
-  const [first] = options;
-  const links = options.filter(
-    ({ apply_link }) =>
-      typeof apply_link === "string" &&
-      posting.shape.url.safeParse(apply_link).success &&
-      !intermediary(apply_link),
-  );
-  return (
-    links.find((option) => option.is_direct === true)?.apply_link ||
-    links.find((option) => isEmployerBoard(String(option.apply_link)))?.apply_link ||
-    row.job_apply_link ||
-    first?.apply_link ||
-    row.job_google_link
-  );
+export function fingerprint(text: string) {
+  return createHash("sha256").update(text.toLowerCase().replace(/\s+/g, " ").trim()).digest("hex");
 }
 
-type ProviderSearch = DiscoveryQuery & { provider: (typeof providers)[number] };
-export async function searchProvider({ provider, query }: ProviderSearch): Promise<Posting[]> {
-  const free = provider === "FreeHire";
-  const url = new URL(
-    free
-      ? "https://freehire.me/api/v1/agent/jobs/search"
-      : "https://api.openwebninja.com/jsearch/search-v2",
-  );
-  const headers: Record<string, string> = { accept: "application/json" };
-  if (free) {
-    url.search = new URLSearchParams({
-      q: query,
-      countries: "CA",
-      description_format: "text",
-      limit: String(pageSize),
-    }).toString();
-  } else {
-    const key = process.env.JSEARCH_API_KEY?.trim();
-    if (!key) throw new Error(unavailable);
-    headers["x-api-key"] = key;
-    url.search = new URLSearchParams({ query, country: "ca" }).toString();
-  }
+// Only roles with a direct FreeHire category mapping can narrow the feed.
+// A mixed or free-form profile must keep the full text search.
+const freeHireCategories = new Set(["frontend", "backend", "fullstack", "mobile", "devops"]);
+const employerSources = ["ats", "company"];
+type ProviderSearch = DiscoveryQuery & {
+  provider: (typeof providers)[number];
+  profile: Pick<Preferences, "roles" | "seniority">;
+  offset?: number;
+};
+export async function searchProvider({ provider, query, profile, offset }: ProviderSearch) {
+  if (provider !== "FreeHire") throw Error(unavailable);
+  const url = new URL("https://freehire.me/api/v1/agent/jobs/search");
+  url.search = new URLSearchParams({
+    q: query,
+    countries: "CA",
+    description_format: "text",
+    limit: String(pageSize),
+  }).toString();
+
+  for (const source of employerSources) url.searchParams.append("source_type", source);
+  if (profile.roles.every((role) => freeHireCategories.has(role)))
+    for (const role of profile.roles) url.searchParams.append("category", role);
+  for (const level of profile.seniority) url.searchParams.append("seniority", level);
+  if (offset) url.searchParams.set("offset", String(offset));
   const response = await fetch(url, {
-    headers,
+    headers: { accept: "application/json" },
     redirect: "error",
     signal: AbortSignal.timeout(timeoutMs),
   });
   const { data } = await readPage(response);
-  const rows = !free && isRecord(data) ? data.jobs : data;
-  if (!Array.isArray(rows)) throw new Error(unavailable);
-  const unique = new Map<string, Posting>();
-  for (const row of rows) {
-    if (unique.size >= pageSize) break;
-    if (!isRecord(row) || row.closed_at) continue;
-    const result = posting.safeParse({
-      source: provider,
-      title: free ? row.title : row.job_title,
-      company: free ? row.company : row.employer_name,
-      description: free ? row.description : row.job_description,
-      url: free ? freeHireLink(row) : jsearchLink(row),
-    });
-    if (!result.success || unique.has(result.data.url)) continue;
+  if (!Array.isArray(data)) throw Error(unavailable);
+  const roles: Role[] = [];
+  const start = 0;
+  const records = data.slice(start, pageSize);
+  for (const row of records) {
+    if (!isRecord(row)) continue;
     const enrichment = isRecord(row.enrichment) ? row.enrichment : {};
-    const highlights = isRecord(row.job_highlights) ? row.job_highlights : {};
+    const candidate = freeHireLink(row);
+    const parsed = posting.partial({ url: true }).safeParse({
+      title: row.title,
+      company: row.company,
+      description: row.description,
+      source: provider,
+      url: candidate || undefined,
+    });
+    if (!parsed.success) continue;
+    const item = parsed.data;
     const requirements = Array.isArray(enrichment.requirements)
-      ? enrichment.requirements.filter(isRecord).map((item) => item.text)
+      ? enrichment.requirements.filter(isRecord).map((r) => r.text)
       : undefined;
-    unique.set(
-      result.data.url,
-      normalize(
-        result.data,
-        free
-          ? {
-              location: row.location,
-              workMode: row.work_mode,
-              skills: row.skills,
-              requirements,
-            }
-          : {
-              location: row.job_city || row.job_country,
-              workMode: row.job_is_remote === true ? "Remote" : undefined,
-              employment: row.job_employment_type,
-              requirements: highlights.Qualifications,
-              responsibilities: highlights.Responsibilities,
-            },
-      ),
-    );
+    const normalized = normalize(item, {
+      location: row.location,
+      workMode: row.work_mode,
+      employment: row.employment_type,
+      skills: row.skills,
+      requirements,
+    });
+    const trusted =
+      typeof row.source_type === "string" && employerSources.includes(row.source_type);
+    const origin = trusted && typeof row.source === "string" ? row.source : undefined;
+    const externalId = typeof row.external_id === "string" ? row.external_id : undefined;
+    const compensation = {
+      minimum: enrichment.salary_min,
+      maximum: enrichment.salary_max,
+      currency: enrichment.salary_currency,
+      period: enrichment.salary_period,
+    };
+    const facts = posting.shape.facts.unwrap().safeParse({
+      ...normalized.facts,
+      category: enrichment.category ?? row.category ?? undefined,
+      seniority: enrichment.seniority ?? row.experience_level ?? undefined,
+      team: row.team || undefined,
+      minimumYears: enrichment.experience_years_min ?? undefined,
+      compensation: posting.shape.facts.unwrap().shape.compensation.safeParse(compensation).data,
+    });
+    roles.push({
+      ...normalized,
+      facts: facts.success ? facts.data : normalized.facts,
+      url: item.url && !intermediary(item.url) ? item.url : undefined,
+      origin,
+      externalId,
+      closed: Boolean(row.closed_at),
+      fingerprint: fingerprint(item.description),
+      publishedAt: typeof row.posted_at === "string" ? row.posted_at : undefined,
+    });
   }
-  return [...unique.values()];
+  return { roles, received: records.length };
 }

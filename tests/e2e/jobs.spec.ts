@@ -42,7 +42,11 @@ test("Given a blocked import, When I save manually and reopen it, Then equivalen
     await saved.press("Enter");
     await expect(dialog).toContainText("Example Studio");
     await expect(dialog).toContainText(description);
-    await expect(dialog.getByRole("link")).toHaveAttribute("href", url);
+    const guarded = dialog.getByRole("link");
+    await expect(guarded).toHaveAttribute("href", /\/api\/jobs\/[^/]+\/open$/);
+    const destination = await page.request.get((await guarded.getAttribute("href"))!);
+    expect(destination.ok()).toBe(false);
+    expect(await destination.text()).toContain("could not be verified");
     await page.keyboard.press("Escape");
     await expect(saved).toBeFocused();
     await add.press("Enter");

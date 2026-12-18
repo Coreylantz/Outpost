@@ -6,6 +6,7 @@ import { apiPort } from "@job-hunter/contracts";
 const host = "127.0.0.1";
 const proxy = { "/api": "http://" + host + ":" + apiPort };
 export default defineConfig({
+  define: { "process.env.JOB_HUNTER_API_PORT": JSON.stringify(String(apiPort)) },
   server: { host, proxy, strictPort: true },
   preview: { host, proxy, strictPort: true },
   plugins: [

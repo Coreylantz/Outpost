@@ -1,15 +1,16 @@
-import { employerLink, companyName } from "./employer";
+import { companyName } from "./employer";
 import { normalize } from "./normalize";
 import express from "express";
 import {
   discoveryPath,
   exclusionsPath,
   exclusionUpdate,
-  lookupPath,
-  employerQuery,
-  maxLabelLength,
-  discoveryQuery,
-  providers,
+  opportunitiesPath,
+  discoveryBase,
+  runsPath,
+  openLink,
+  localOrigin,
+  guardedId,
   integrationsPath,
   integrationUpdate,
   jobsPath,
@@ -28,12 +29,11 @@ import {
 } from "@job-hunter/database";
 import { importPosting } from "./import";
 
-import { searchProvider } from "./providers";
+import { discoveryRoutes } from "./discoveryRoutes";
+import { review, lockedIndex, linkTracked } from "./opportunities";
 
 const status = {
   conflict: 409,
-  limited: 429,
-  gateway: 502,
   created: 201,
   invalid: 400,
   forbidden: 403,
@@ -59,20 +59,23 @@ export function createApp(db: ReturnType<typeof connect>) {
     res.set("Cache-Control", "no-store");
     next();
   });
+  function tracked(row: typeof jobs.$inferSelect) {
+    return normalize({ ...row, url: openLink(row.id, jobsPath) });
+  }
   app.get(jobsPath, async (_req, res) => {
     const rows = await db.select().from(jobs).orderBy(desc(jobs.createdAt));
-    res.json(rows.map((row) => normalize(row)));
+    res.json(rows.map(tracked));
   });
   async function settings() {
     const flags = Object.fromEntries(
       (await db.select().from(integrationSettings)).map((row) => [row.name, row.enabled]),
     );
-    const jsearchConfigured = Boolean(process.env.JSEARCH_API_KEY?.trim());
+
     return {
       Direct: flags.Direct ?? true,
       FreeHire: flags.FreeHire ?? false,
-      JSearch: jsearchConfigured && Boolean(flags.JSearch),
-      jsearchConfigured,
+      JSearch: false,
+      jsearchConfigured: false,
     };
   }
   app.get(integrationsPath, async (_req, res) => {
@@ -87,9 +90,17 @@ export function createApp(db: ReturnType<typeof connect>) {
   }
   app.get(exclusionsPath, async (_req, res) => res.json(await listExclusions()));
   app.use(
-    [jobsPath, integrationsPath, discoveryPath],
+    [jobsPath, integrationsPath, discoveryPath, discoveryBase, opportunitiesPath],
     express.json({ limit: "512kb" }),
     (req, res, next) => {
+      if (req.method === "GET" || req.method === "HEAD") return next();
+      if (
+        req.originalUrl === runsPath &&
+        req.method === "POST" &&
+        !req.headers["transfer-encoding"] &&
+        !Number(req.headers["content-length"])
+      )
+        return next();
       if (!req.is("application/json")) return res.sendStatus(status.unsupported);
       next();
     },
@@ -107,69 +118,14 @@ export function createApp(db: ReturnType<typeof connect>) {
     const parsed = integrationUpdate.safeParse(req.body);
     if (!parsed.success) return res.sendStatus(status.invalid);
     const { name, enabled } = parsed.data;
-    if (name === "JSearch" && enabled && !process.env.JSEARCH_API_KEY?.trim())
-      return res.sendStatus(status.conflict);
+    if (name === "JSearch" && enabled) return res.sendStatus(status.conflict);
     await db
       .insert(integrationSettings)
       .values(parsed.data)
       .onConflictDoUpdate({ target: integrationSettings.name, set: { enabled } });
     res.json(await settings());
   });
-  // Single-owner process. Count failures too, since providers may charge for them.
-  const minuteMs = 60_000;
-  const searchesPerMinute = 10;
-  let recentSearches: number[] = [];
-  function reserveSearch() {
-    const now = Date.now();
-    recentSearches = recentSearches.filter((time) => time > now - minuteMs);
-    if (recentSearches.length >= searchesPerMinute) return false;
-    recentSearches.push(now);
-    return true;
-  }
-  app.post(lookupPath, async (req, res) => {
-    const input = employerQuery.safeParse(req.body);
-    if (!input.success) return res.sendStatus(status.invalid);
-    if (!(await settings()).FreeHire) return res.sendStatus(status.forbidden);
-    const [blocked] = await db
-      .select()
-      .from(excludedCompanies)
-      .where(eq(excludedCompanies.key, companyName(input.data.company)));
-    if (blocked) return res.json(null);
-    if (!reserveSearch()) return res.sendStatus(status.limited);
-    const fullQuery = input.data.company + " " + input.data.title;
-    const query = fullQuery.length <= maxLabelLength ? fullQuery : input.data.company;
-    try {
-      const matches = await searchProvider({ provider: "FreeHire", query });
-      return res.json(employerLink(input.data, matches));
-    } catch {
-      return res.sendStatus(status.gateway);
-    }
-  });
-  app.post(discoveryPath, async (req, res) => {
-    const input = discoveryQuery.safeParse(req.body);
-    if (!input.success) return res.sendStatus(status.invalid);
-
-    // FreeHire first. Check consent again before spending any JSearch credits.
-    const keys = await db.select({ key: excludedCompanies.key }).from(excludedCompanies);
-    const excluded = new Set(keys.map((row) => row.key));
-    let attempted = false;
-    let failed = false;
-    for (const provider of providers) {
-      if (!(await settings())[provider]) continue;
-      if (!reserveSearch()) return res.sendStatus(status.limited);
-      attempted = true;
-      try {
-        const matches = await searchProvider({ ...input.data, provider });
-        if (matches.length)
-          return res.json(matches.filter((item) => !excluded.has(companyName(item.company))));
-      } catch {
-        failed = true;
-      }
-    }
-    if (!attempted) return res.sendStatus(status.forbidden);
-    if (failed) return res.sendStatus(status.gateway);
-    return res.json([]);
-  });
+  discoveryRoutes(app, db);
   app.patch(jobsPath + "/:id", async (req, res) => {
     const id = job.shape.id.safeParse(req.params.id);
     const input = trackingUpdate.safeParse(req.body);
@@ -193,7 +149,7 @@ export function createApp(db: ReturnType<typeof connect>) {
       return updated;
     });
     if (!saved) return res.sendStatus(status.notFound);
-    return res.json(normalize(saved));
+    return res.json(tracked(saved));
   });
   app.post(jobsPath, async (req, res) => {
     const input = jobInput.safeParse(req.body);
@@ -201,8 +157,16 @@ export function createApp(db: ReturnType<typeof connect>) {
     const { url } = input.data;
     const find = async (target = url) => {
       const [match] = await db.select().from(jobs).where(eq(jobs.url, target));
-      return match && normalize(match);
+      return match && tracked(match);
     };
+    if (url.startsWith(localOrigin + opportunitiesPath + "/")) {
+      const id = job.shape.id.safeParse(guardedId(url));
+      if (!id.success || url !== openLink(id.data)) return res.sendStatus(status.invalid);
+      const row = await review(db, id.data, "saved");
+      if (!row?.jobId) return res.sendStatus(status.notFound);
+      const [saved] = await db.select().from(jobs).where(eq(jobs.id, row.jobId));
+      return res.status(status.created).json(tracked(saved!));
+    }
     const existing = await find();
     if (existing) return res.json(existing);
     const manual = "title" in input.data ? input.data : undefined;
@@ -211,12 +175,20 @@ export function createApp(db: ReturnType<typeof connect>) {
     const snapshot =
       manual ?? ((await settings()).Direct && (await importPosting(url).catch(() => undefined)));
     if (!snapshot) return res.status(status.manual).json({ code: manualEntryCode });
-    const [saved] = await db
-      .insert(jobs)
-      .values({ ...normalize(snapshot), source: manual ? (snapshot.source ?? "Manual") : "Direct" })
-      .onConflictDoNothing({ target: jobs.url })
-      .returning();
-    if (saved) return res.status(status.created).json(saved);
+    const saved = await db.transaction(async (tx) => {
+      const index = await lockedIndex(tx, [snapshot], "tracker");
+      const [inserted] = await tx
+        .insert(jobs)
+        .values({
+          ...normalize(snapshot),
+          source: manual ? (snapshot.source ?? "Manual") : "Direct",
+        })
+        .onConflictDoNothing({ target: jobs.url })
+        .returning();
+      if (inserted) await linkTracked(tx, index, inserted);
+      return inserted;
+    });
+    if (saved) return res.status(status.created).json(tracked(saved));
     return res.json(await find(snapshot.url));
   });
   const handleError: express.ErrorRequestHandler = (error, _req, res, _next) => {

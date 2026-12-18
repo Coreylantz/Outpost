@@ -85,11 +85,11 @@ test("Given a disabled provider, When I enable it and reload, Then I can review 
       return job
         .array()
         .parse(await response.json())
-        .find((item) => item.url === url);
+        .find((item) => item.title === posting.title && item.company === posting.company);
     }
     expect(await stored()).toBeUndefined();
     await dialog.getByRole("button", { name: "Save job" }).click();
-    await expect.poll(stored).toMatchObject(posting);
+    await expect.poll(stored).toMatchObject({ ...posting, url: expect.stringMatching(/\/open$/) });
   } finally {
     await configure(initial.FreeHire);
     const db = connect(process.env.TEST_DATABASE_URL);

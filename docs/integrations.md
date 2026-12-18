@@ -1,6 +1,6 @@
 # Integration history · Phase 4.5
 
-The [discovery plan](discovery.md) sets the direction for future work. The current manual search can still use JSearch when configured and enabled. Keep it disabled to avoid charges.
+The [discovery plan](discovery.md) supersedes the earlier provider choices below. Only FreeHire runs searches. JSearch cannot be enabled.
 
 ## What the search found · 2026-12-17
 
