@@ -127,3 +127,50 @@ it("recognizes marked headings and wrapped bullets in a provider description", a
     },
   ]);
 });
+
+it("builds the employer board URL from a Greenhouse requisition", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(
+      Response.json({
+        data: [
+          {
+            ...example,
+            source: "greenhouse",
+            external_id: "studio:12345",
+            url: "",
+            apply_url: "https://freehire.me/go/123",
+          },
+        ],
+      }),
+    ),
+  );
+  expect(await searchProvider({ provider: "FreeHire", query })).toMatchObject([
+    { url: "https://job-boards.greenhouse.io/studio/jobs/12345" },
+  ]);
+});
+it("prefers an employer board over a JSearch intermediary marked direct", async () => {
+  const board = "https://job-boards.greenhouse.io/studio/jobs/12345";
+  vi.stubEnv("JSEARCH_API_KEY", "fixture");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(
+      Response.json({
+        data: {
+          jobs: [
+            {
+              job_title: example.title,
+              employer_name: example.company,
+              job_description: example.description,
+              apply_options: [
+                { is_direct: true, apply_link: "https://en-ca.whatjobs.com/jobs/dev" },
+                { apply_link: board },
+              ],
+            },
+          ],
+        },
+      }),
+    ),
+  );
+  expect(await searchProvider({ provider: "JSearch", query })).toMatchObject([{ url: board }]);
+});

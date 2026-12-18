@@ -324,3 +324,32 @@ it("Given a slow tracker request, When it finishes just after loading appears, T
     vi.useRealTimers();
   }
 });
+
+it("Given a provider redirect, When I expand the result, Then View posting and Save job use the employer URL", async () => {
+  const result = {
+    title: posting.title,
+    company: posting.company,
+    description: posting.description,
+    url: "https://freehire.me/go/job",
+    source: "FreeHire",
+  };
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json([]))
+    .mockResolvedValueOnce(Response.json([result]))
+    .mockResolvedValueOnce(Response.json({ url: posting.url }))
+    .mockResolvedValueOnce(Response.json(posting));
+  vi.stubGlobal("fetch", request);
+  const user = setup();
+  await user.click(screen.getByRole("button", { name: "Discover" }));
+  await user.type(screen.getByLabelText("Keywords"), "developer");
+  await user.click(screen.getByRole("button", { name: "Search" }));
+  await user.click(await screen.findByText(posting.title));
+  expect(await screen.findByRole("link", { name: /View posting/ })).toHaveAttribute(
+    "href",
+    posting.url,
+  );
+  await user.click(screen.getByRole("button", { name: "Save job" }));
+  const [, options] = request.mock.lastCall!;
+  expect(JSON.parse(options.body)).toEqual({ ...result, url: posting.url });
+});

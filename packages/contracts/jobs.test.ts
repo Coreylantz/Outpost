@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { discoveryQuery, jobInput, normalizeUrl, trackingUpdate } from "./index";
+import { intermediary, discoveryQuery, jobInput, normalizeUrl, trackingUpdate } from "./index";
 
 it("ignores tracking parameters while preserving job identifiers", () => {
   expect(normalizeUrl("https://EXAMPLE.org/jobs?utm_source=email&id=abc")).toBe(
@@ -59,4 +59,9 @@ it("uses the LinkedIn posting ID across regional and tracked job links only", ()
   expect(normalizeUrl(canonical + "?refId=abc")).toBe(canonical);
   const unrelated = "https://notlinkedin.com/jobs/view/4437940223/?refId=abc";
   expect(normalizeUrl(unrelated)).toBe(unrelated);
+});
+
+it("distinguishes Google careers from job search results", () => {
+  expect(intermediary("https://careers.google.com/jobs/123")).toBe(false);
+  expect(intermediary("https://www.google.com/search?q=developer")).toBe(true);
 });

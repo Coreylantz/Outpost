@@ -1,7 +1,11 @@
+import { employerLink } from "./employer";
 import { normalize } from "./normalize";
 import express from "express";
 import {
   discoveryPath,
+  lookupPath,
+  employerQuery,
+  maxLabelLength,
   discoveryQuery,
   providers,
   integrationsPath,
@@ -89,6 +93,27 @@ export function createApp(db: ReturnType<typeof connect>) {
   const minuteMs = 60_000;
   const searchesPerMinute = 10;
   let recentSearches: number[] = [];
+  function reserveSearch() {
+    const now = Date.now();
+    recentSearches = recentSearches.filter((time) => time > now - minuteMs);
+    if (recentSearches.length >= searchesPerMinute) return false;
+    recentSearches.push(now);
+    return true;
+  }
+  app.post(lookupPath, async (req, res) => {
+    const input = employerQuery.safeParse(req.body);
+    if (!input.success) return res.sendStatus(status.invalid);
+    if (!(await settings()).FreeHire) return res.sendStatus(status.forbidden);
+    if (!reserveSearch()) return res.sendStatus(status.limited);
+    const fullQuery = input.data.company + " " + input.data.title;
+    const query = fullQuery.length <= maxLabelLength ? fullQuery : input.data.company;
+    try {
+      const matches = await searchProvider({ provider: "FreeHire", query });
+      return res.json(employerLink(input.data, matches));
+    } catch {
+      return res.sendStatus(status.gateway);
+    }
+  });
   app.post(discoveryPath, async (req, res) => {
     const input = discoveryQuery.safeParse(req.body);
     if (!input.success) return res.sendStatus(status.invalid);
@@ -98,10 +123,7 @@ export function createApp(db: ReturnType<typeof connect>) {
     let failed = false;
     for (const provider of providers) {
       if (!(await settings())[provider]) continue;
-      const now = Date.now();
-      recentSearches = recentSearches.filter((time) => time > now - minuteMs);
-      if (recentSearches.length >= searchesPerMinute) return res.sendStatus(status.limited);
-      recentSearches.push(now);
+      if (!reserveSearch()) return res.sendStatus(status.limited);
       attempted = true;
       try {
         const matches = await searchProvider({ ...input.data, provider });

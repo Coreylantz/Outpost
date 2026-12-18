@@ -3,6 +3,7 @@ import request from "supertest";
 import { afterAll, expect, it, describe, vi } from "vitest";
 import {
   discoveryPath,
+  lookupPath,
   integrationsPath,
   job,
   jobsPath,
@@ -243,6 +244,36 @@ describe.runIf(databaseUrl)("job persistence", () => {
     } finally {
       vi.unstubAllEnvs();
       await db.$client.query("DELETE FROM jobs WHERE url=$1", [importUrl + "/disabled"]);
+      await db.$client.query("DELETE FROM integrations");
+    }
+  });
+
+  it("requires FreeHire consent for employer lookups and declines ambiguous matches", async () => {
+    const server = request(createApp(db));
+    const input = {
+      company: "Studio, Inc.",
+      title: "Senior React Frontend Engineer Toronto",
+      location: "Toronto, Canada",
+    };
+    const candidate = {
+      ...fields,
+      company: "Studio",
+      title: "Senior Frontend Engineer - Hospitality",
+      facts: { location: input.location, skills: ["React"] },
+      url: "https://job-boards.greenhouse.io/studio/jobs/123",
+    };
+    try {
+      await server.patch(integrationsPath).send({ name: "FreeHire", enabled: false });
+      await server.post(lookupPath).send(input).expect(forbidden);
+      await server.patch(integrationsPath).send({ name: "FreeHire", enabled: true });
+      search
+        .mockResolvedValueOnce([candidate])
+        .mockResolvedValueOnce([candidate, { ...candidate, url: candidate.url + "4" }]);
+      await server.post(lookupPath).send(input).expect(ok, { url: candidate.url });
+      const result = await server.post(lookupPath).send(input).expect(ok);
+      expect(result.body).toBeNull();
+    } finally {
+      search.mockReset();
       await db.$client.query("DELETE FROM integrations");
     }
   });

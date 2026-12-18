@@ -3,6 +3,9 @@ import { useLoader } from "./useLoader";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   discoveryPath,
+  lookupPath,
+  employerResult,
+  intermediary,
   discoveryQuery,
   integrations,
   integrationsPath,
@@ -118,7 +121,8 @@ export function Search({ save, saving, failed }: SearchProps) {
         </label>
         <p className="hint" id="keywords-help">
           Try “Senior frontend engineer in Toronto”. Search uses your keywords and the Canada filter
-          with enabled services. Leave out personal information.
+          with enabled services. Opening a provider listing can search FreeHire by company and title
+          when enabled. Leave out personal information.
         </p>
         <button disabled={search.isPending || searching || saving} className="primary">
           {searching ? "Searching…" : "Search"}
@@ -143,24 +147,61 @@ export function Search({ save, saving, failed }: SearchProps) {
       )}
       {failed && <p role="alert">Couldn’t save this job. Try again.</p>}
       {matches?.map((item) => (
-        <details key={item.url}>
-          <summary>
-            <strong>{item.title}</strong>
-            <br />
-            {item.company}
-          </summary>
-          <p>
-            <a target="_blank" rel="noreferrer" href={item.url}>
-              View posting ↗
-            </a>
-          </p>
-          <button className="primary" disabled={saving} onClick={() => save(item)}>
-            Save job
-          </button>
-          <PostingSummary item={item} />
-        </details>
+        <Match key={item.url} item={item} save={save} saving={saving} />
       ))}
     </>
+  );
+}
+
+function Match({ item, save, saving }: Pick<SearchProps, "save" | "saving"> & { item: Posting }) {
+  const lookup = useMutation({
+    networkMode: "always",
+    mutationFn: async () => {
+      const response = await fetch(lookupPath, {
+        method: "POST",
+        headers: jsonHeaders,
+        body: JSON.stringify({
+          company: item.company,
+          title: item.title,
+          location: item.facts?.location,
+        }),
+      });
+      if (!response.ok) throw Error("Employer lookup failed");
+      return employerResult.parse(await response.json());
+    },
+  });
+  const checking = useLoader(lookup.isPending);
+  const url = lookup.data?.url ?? item.url;
+  const waiting = checking || lookup.isPending || (intermediary(url) && lookup.isIdle);
+  return (
+    <details
+      onToggle={(event) => {
+        if (event.currentTarget.open && intermediary(item.url) && lookup.isIdle) lookup.mutate();
+      }}
+    >
+      <summary>
+        <strong>{item.title}</strong>
+        <br />
+        {item.company}
+      </summary>
+      {checking && <p role="status">Looking for employer posting…</p>}
+      {!waiting && (
+        <p>
+          <a target="_blank" rel="noreferrer" href={url}>
+            {intermediary(url) ? "View provider listing" : "View posting"} ↗
+          </a>
+        </p>
+      )}
+      {!waiting && lookup.isError && <p role="status">Employer lookup unavailable.</p>}
+      <button
+        className="primary"
+        disabled={saving || waiting}
+        onClick={() => save({ ...item, url })}
+      >
+        Save job
+      </button>
+      <PostingSummary item={item} />
+    </details>
   );
 }
 

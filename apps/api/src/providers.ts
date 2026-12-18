@@ -1,5 +1,12 @@
+import { isEmployerBoard } from "./employer";
 import { normalize } from "./normalize";
-import { posting, type DiscoveryQuery, type providers, type Posting } from "@job-hunter/contracts";
+import {
+  intermediary,
+  posting,
+  type DiscoveryQuery,
+  type providers,
+  type Posting,
+} from "@job-hunter/contracts";
 
 // Bound one interactive search to a single page, including decoded response bytes.
 const pageSize = 20;
@@ -38,6 +45,9 @@ const employerPages = new Map([
 
 function freeHireLink(row: Record<string, unknown>) {
   const external = typeof row.external_id === "string" ? row.external_id : "";
+  const board =
+    row.source === "greenhouse" && external.match(/^(?<company>[a-z0-9_-]+):(?<job>\d+)$/i)?.groups;
+  if (board) return "https://job-boards.greenhouse.io/" + board.company + "/jobs/" + board.job;
   const id = external.match(/^globalcareers-atlassian\.icims\.com:(?<id>\d+)$/)?.groups?.id;
   if (id) return "https://www.atlassian.com/company/careers/details/" + id;
   if (typeof row.url === "string" && row.url) return employerPages.get(row.url) ?? row.url;
@@ -51,8 +61,15 @@ function freeHireLink(row: Record<string, unknown>) {
 function jsearchLink(row: Record<string, unknown>) {
   const options = Array.isArray(row.apply_options) ? row.apply_options.filter(isRecord) : [];
   const [first] = options;
+  const links = options.filter(
+    ({ apply_link }) =>
+      typeof apply_link === "string" &&
+      posting.shape.url.safeParse(apply_link).success &&
+      !intermediary(apply_link),
+  );
   return (
-    options.find((option) => option.is_direct === true)?.apply_link ||
+    links.find((option) => option.is_direct === true)?.apply_link ||
+    links.find((option) => isEmployerBoard(String(option.apply_link)))?.apply_link ||
     row.job_apply_link ||
     first?.apply_link ||
     row.job_google_link

@@ -103,3 +103,18 @@ export const discoveryQuery = z.strictObject({ query: label });
 export const results = posting.array();
 export type DiscoveryQuery = z.infer<typeof discoveryQuery>;
 export type Integrations = z.infer<typeof integrations>;
+
+export const lookupPath = discoveryPath + "/employer";
+export const employerQuery = posting
+  .pick({ company: true, title: true })
+  .extend({ location: label.optional() });
+export type EmployerQuery = z.infer<typeof employerQuery>;
+export const employerResult = link.nullable();
+export function intermediary(url: string) {
+  const { hostname, pathname } = new URL(url);
+  if (hostname === "google.com" || hostname === "www.google.com")
+    return pathname === "/search" || pathname === "/url";
+  return /(^|\.)(freehire\.me|whatjobs\.com|linkedin\.com|indeed\.com|indeed\.ca|glassdoor\.com|glassdoor\.ca|ziprecruiter\.com)$/i.test(
+    hostname,
+  );
+}
