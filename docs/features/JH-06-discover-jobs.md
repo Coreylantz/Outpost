@@ -1,6 +1,6 @@
-# JH-06 · Review new opportunities · Ready
+# JH-06 · Review new opportunities · Backlog
 
-I can review relevant jobs in an inbox without running a search.
+I can review a relevant opportunity once and decide whether to track it.
 
-- [ ] Settings lets me approve roles, seniority, locations, work modes and exclusions, choose once or twice daily, and pause discovery. I can see when it last succeeded.
-- [ ] Opening a match marks it reviewed. I can save it to the tracker or dismiss it. A subsequent run never resets that decision or repeats it as new.
+- [ ] A qualifying role counts as new once. Reading it marks it reviewed. Saving it links it to the tracker.
+- [ ] Dismissed and tracked roles stay out of new results across imports, preference changes and repeat runs.

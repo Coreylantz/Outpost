@@ -33,18 +33,6 @@ The [OpenTable posting](https://job-boards.greenhouse.io/opentable/jobs/87695250
 
 FreeHire reported CAD 145,000–165,000 per year. Greenhouse returned an empty structured pay array, yet the employer text gave CAD 140,000–160,000 including variable pay. Use the employer figure with its basis. Do not label this base salary or infer a pay period. Treat provider-only values as unverified and keep unknowns out of hard rejection rules.
 
-## What to keep
+## Implications
 
-- **Identity.** Unique origin system + board + posting ID, with a separate employer requisition ID and source aliases. Match imports against those keys. Never use a changing redirect as the identity. A pasted record can start with only a local ID.
-- **Role facts.** Keep the validated, deduplicated set of skill tags before limiting text highlights. Match preferences against the full set. Preserve a concise overview, responsibilities and requirements. Keep optional fields absent when unknown. Derive a content fingerprint before truncation and discard the raw body.
-- **Freshness.** Keep employer publication and update times distinct from local first seen and last seen. A provider crawl timestamp cannot mark a role new. Set first seen once, advance last seen on repeat sightings and retain review state across both triggers.
-- **Destination.** Keep a nullable verified URL and its verification time. Source metadata can remain internal. Return no outbound URL for an unresolved import. Exclude unresolved discoveries from eligible results.
-- **Run output.** Record trigger, preference revision, start, completion, outcome and counts for fetched, new, already known, excluded and unresolved. A second identical run should report zero new. Compute matched keywords against the active preferences rather than storing a permanent score.
-
-## Run contract · Proposed
-
-One backend operation reads the latest approved preferences and keywords at run start. The scheduler and a manual trigger call it with identical selection, verification and deduplication rules. The trigger only changes the audit record.
-
-- `POST /api/discovery/runs` accepts an empty body. Reject inline keywords, provider selection and filters. Return the active run ID if one is in progress.
-- With no approved profile or enabled free source, return a configuration error before sending any requests. Manual execution does not change the next scheduled time.
-- Keep explicit URL and text ingestion separate. An import bypasses preference filtering, shares posting identity checks and never changes the saved search.
+Keep full skill tags for matching. Preserve the original posting ID, employer dates and source evidence before shortening text. The sample demonstrates why compensation needs a source and why a missing URL must be allowed. See the [discovery plan](discovery.md) for the current rules.

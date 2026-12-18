@@ -1,21 +1,6 @@
-# Phase 4.5 · Posting imports and discovery
+# Integration history · Phase 4.5
 
-> The [scheduled discovery plan](discovery.md) supersedes the manual search and paid fallback roadmap below. This page records the existing implementation.
-
-The goal is to recover a useful, attributable vacancy even when a link fails. Manage sources under Settings → Integrations. Discover sends only the keywords. The server tries FreeHire first, then configured JSearch if FreeHire is disabled, fails or returns no matches. It checks consent before each call and stops at the first nonempty result set. Each upstream attempt counts toward the limit. A preview never starts an application. There is no model dependency.
-
-## Delivery order
-
-| Step | Priority  | Deliverable and acceptance                                                                                                                                   | State                      |
-| ---- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
-| 1    | Essential | [Controls](features/JH-13-integrations.md) persist across restarts. A disabled integration makes no new external requests.                                   | Implemented                |
-| 2    | Essential | [Import](features/JH-14-import.md) tries structured data, follows validated redirects and reads clearly marked HTML. Paste supports editable local recovery. | Implemented                |
-| 3    | Essential | [Provider search](features/JH-15-providers.md) starts with FreeHire. Show source, preserve snapshots and deduplicate normalized URLs.                        | Live verified              |
-| 4    | High      | [Discovery](features/JH-06-discover-jobs.md) lets the owner search in Canada, inspect results and explicitly save one.                                       | On-demand flow implemented |
-| 5    | High      | Connect JSearch using an OpenWeb Ninja key. Verify its field mapping and direct links with fixtures, then perform one authorized live search.                | Retired from roadmap       |
-| 6    | Essential | Run the release checks below, including both named vacancies.                                                                                                | FreeHire retrieval passed  |
-
-The later discovery phase covers scheduling and mailbox imports. Keep the browser extension in [ideas](ideas.md). Local AI, oMLX and extra providers are outside this phase.
+This records the earlier manual search implementation. The [discovery plan](discovery.md) governs future work. The existing code can still call JSearch if configured and enabled. Keep it disabled. No paid API is planned.
 
 ## Security and recovery
 
@@ -42,5 +27,3 @@ Automated CI uses fixtures. For a live check, use the isolated test database. Re
 | Senior Frontend Software Engineer in Canada | [Atlassian · Senior Frontend Software Engineer](https://freehire.me/api/v1/go/senior-frontend-software-engineer-atlassian-r554gtg5?src=web) | iCIMS 27184, last seen Dec 15      | 6,271 characters |
 
 Both live upstream requests returned 200 through the app’s FreeHire adapter. A subsequent disabled search returned 403. No positions were saved. This confirms retrieval from an index. It does not establish that either vacancy is still open or that a blocked Clio URL can be read directly. The separate LinkedIn example corresponds to the non-senior role and is excluded from the senior check.
-
-Before marking JSearch live verified, disable FreeHire temporarily and enable JSearch using a configured key, submit a single approved search, check the result against the employer, inspect the browser response for secrets and turn it back off. Leave it disabled if the check fails.

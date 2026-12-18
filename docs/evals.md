@@ -1,6 +1,24 @@
-# Model evaluation plan
+# Discovery evaluations
 
-Use synthetic fixtures and identical inputs for every candidate. Start with Qwen3 8B via Ollama locally and Claude Haiku 5.5 as an opt-in hosted comparison. Keep a rules-only baseline. No provider has been selected.
+Use fixed examples for repeatable tests. Run these checks before enabling scheduled discovery.
+
+| Case                                            | Expected result                                 |
+| ----------------------------------------------- | ----------------------------------------------- |
+| Same role from two sources, then a repeat run   | One opportunity, zero new on repeat             |
+| Two different openings with the same title      | Both remain distinct                            |
+| Required skill appears after the twelfth tag    | Matching still finds it                         |
+| Excluded company or confirmed location mismatch | No recommendation or verification request       |
+| Trusted origin, destination check times out     | Local review remains possible, no outbound link |
+| Aggregator copy only                            | No recommendation or outbound link              |
+| Dismissed job returns or a tracked job closes   | No repeat, tracking history preserved           |
+| Provider fails or all candidates are filtered   | Distinct outcomes with reasons and counts       |
+| Manual and scheduled triggers overlap           | One run, same saved criteria, no paid calls     |
+
+Before scheduling, compare a small live sample with employer records. Record how many roles qualified, how many links were verified and why others were withheld. Keep private data out of fixtures.
+
+## Optional model evaluations
+
+Use synthetic fixtures and identical inputs for every candidate. Compare free local options against the rules-only baseline.
 
 | Fixture                                                      | Expected behaviour                             | Measure                                 |
 | ------------------------------------------------------------ | ---------------------------------------------- | --------------------------------------- |

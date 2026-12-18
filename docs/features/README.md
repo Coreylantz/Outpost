@@ -1,13 +1,13 @@
 # Feature backlog
 
-Each ticket uses a stable ID, title, status, one user outcome and two acceptance checks. Move from Backlog to Ready, In progress, In review and Done as work advances. Keep rationale in the [decision log](../decisions.md).
+Use the [discovery plan](../discovery.md) for delivery order and the [decision log](../decisions.md) for rationale. Tickets below are ordered by ID.
 
 - [JH-01 · Save a posting](JH-01-save-a-posting.md)
 - [JH-02 · Track applications](JH-02-track-applications.md)
 - [JH-03 · Explore the board](JH-03-explore-the-board.md)
 - [JH-04 · Install the workspace](JH-04-install-the-workspace.md)
 - [JH-05 · Build my profile](JH-05-build-my-profile.md)
-- [JH-06 · Discover jobs](JH-06-discover-jobs.md)
+- [JH-06 · Review new opportunities](JH-06-discover-jobs.md)
 - [JH-07 · Explain matches](JH-07-explain-matches.md)
 - [JH-08 · Connect an assistant](JH-08-connect-an-assistant.md)
 - [JH-09 · Get reminders](JH-09-get-reminders.md)
@@ -16,7 +16,11 @@ Each ticket uses a stable ID, title, status, one user outcome and two acceptance
 - [JH-12 · Access privately from anywhere](JH-12-access-privately-from-anywhere.md)
 - [JH-13 · Control integrations](JH-13-integrations.md)
 - [JH-14 · Recover a posting](JH-14-import.md)
-- [JH-15 · Search job providers](JH-15-providers.md)
+- [JH-15 · Run saved discovery](JH-15-providers.md)
 - [JH-16 · Remember postings](JH-16-posting-identity.md)
 - [JH-17 · Open trusted postings](JH-17-employer-links.md)
 - [JH-18 · Exclude companies](JH-18-company-exclusions.md)
+- [JH-19 · Store opportunities](JH-19-opportunities.md)
+- [JH-20 · Save discovery preferences](JH-20-preferences.md)
+- [JH-21 · Check availability](JH-21-availability.md)
+- [JH-22 · Schedule discovery](JH-22-schedule.md)

@@ -8,13 +8,13 @@ Search by title or company and switch between List and Board. Drag a card to a s
 
 The app has no authentication. Keep it on loopback. The offline shell lets you retry a connection. Saved jobs require the local API.
 
-[Agent guide](AGENTS.md) · [Decisions](docs/decisions.md) · [Backlog](docs/features/README.md) · [Ideas](docs/ideas.md) · [AI evaluations](docs/evals.md)
+[Agent guide](AGENTS.md) · [Decisions](docs/decisions.md) · [Backlog](docs/features/README.md) · [Ideas](docs/ideas.md) · [Evaluations](docs/evals.md)
 
 ## Search integrations
 
-Open **Settings → Integrations** to control direct page downloads, FreeHire and JSearch independently. Direct import starts on. Search providers start off. Enable FreeHire, open **Discover**, and search for `Clio software developer in Toronto`. Expand a result to review it before saving. Search uses Canada as the country filter. The server tries FreeHire first and uses enabled, configured JSearch only if FreeHire is off, fails or returns no results.
+The current build supports manual search through **Settings → Integrations** and **Discover**. Direct import starts on and search providers start off. Enable FreeHire for free Canadian searches. Keep JSearch disabled because it can spend credits. The [discovery plan](docs/discovery.md) describes the planned move to free, preference-based runs.
 
-JSearch is optional. Set `JSEARCH_API_KEY` in the server's ignored .env file with an OpenWeb Ninja key, restart the API and enable JSearch under Settings → Integrations. Queries can spend provider credits. See the [integration plan, security controls and live checks](docs/integrations.md).
+Use `GET /api/discover/exclusions` to list excluded companies. Send `PATCH /api/discover/exclusions` with `{"company":"Example Studio","excluded":true}` to exclude a company or `false` to restore it. Existing records and deliberate imports remain available.
 
 ## Development
 

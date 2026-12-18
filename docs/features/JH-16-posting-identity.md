@@ -1,6 +1,6 @@
 # JH-16 · Remember postings · Ready
 
-I want to see each opportunity once, including when I paste something the backend already found.
+I see one opportunity even when several sources list it.
 
-- [ ] Repeated imports, tracking links and alternate sources for the same requisition keep one record, its original discovery date and any tracking history.
-- [ ] Changes to a posting update its details without resetting review status. Distinct requisitions stay separate. Uncertain duplicates stay out of New pending review.
+- [ ] Match stable posting IDs within their employer board and recognize equivalent links. Repeated or concurrent imports preserve first seen, review decisions and tracking history.
+- [ ] Keep distinct openings separate. Hold possible duplicates and changed-ID reposts for review before counting them as new.

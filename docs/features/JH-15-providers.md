@@ -1,6 +1,6 @@
-# JH-15 · Run saved discovery · Ready
+# JH-15 · Run saved discovery · Backlog
 
-I can let the backend find jobs once or twice daily and trigger the same search whenever I want.
+I can trigger discovery without entering search terms.
 
-- [ ] Both triggers read my saved keywords, preferences and enabled free sources. A manual run accepts no search parameters and leaves the schedule unchanged.
-- [ ] Missed runs catch up once. Overlapping triggers share one run. Repeating a run preserves review decisions and returns only newly discovered matches as new.
+- [ ] Use my approved preferences and enabled free sources only. Accept no search overrides. If configuration is missing, explain what is needed before contacting a source.
+- [ ] Report new, known, excluded and unresolved results. Distinguish source failures from zero matches. Repeating an unchanged run adds nothing new.
