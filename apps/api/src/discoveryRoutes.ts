@@ -15,20 +15,13 @@ import {
   discoveryPath,
   discoveryQuery,
   jobsPath,
+  type Choice,
   type Preferences,
   type Role,
 } from "@job-hunter/contracts";
-import {
-  and,
-  inArray,
-  desc,
-  eq,
-  excludedCompanies,
-  opportunities,
-  runs,
-} from "@job-hunter/database";
+import { and, inArray, desc, eq, opportunities, runs } from "@job-hunter/database";
 import { profile, saveProfile, enabled, runDiscovery } from "./discovery";
-import { companyName } from "./employer";
+import { companyName, employerChoices } from "./employer";
 import { importPosting } from "./import";
 import { normalize } from "./normalize";
 import {
@@ -54,7 +47,7 @@ const accepted = 202,
 // About three weeks of twice-daily results plus room for manual runs.
 const historyLimit = 50;
 
-function present(row: Opportunity, p?: Preferences) {
+function present(row: Opportunity, p?: Preferences, choices = new Map<string, Choice>()) {
   const { fingerprint: _, closed: __, ...role } = row.role;
   return {
     ...role,
@@ -63,6 +56,7 @@ function present(row: Opportunity, p?: Preferences) {
     review: row.review,
     jobId: row.jobId,
     employerId: row.employerId,
+    employerPreference: (row.employerId && choices.get(row.employerId)) || "neutral",
     sources: row.sources,
     firstSeen: row.firstSeen,
     lastSeen: row.lastSeen,
@@ -77,9 +71,11 @@ function present(row: Opportunity, p?: Preferences) {
 function score(item: ReturnType<typeof present>) {
   return item.matchedKeywords.length + item.matchedPreferences.length;
 }
+const interested = (item: ReturnType<typeof present>) =>
+  Number(item.employerPreference === "interested");
 async function inbox(db: Database, all = false) {
   const p = await profile(db);
-  const excluded = new Set((await db.select().from(excludedCompanies)).map((x) => x.key));
+  const { byId, blockedKeys: excluded } = await employerChoices(db);
   const visible = and(
     eq(opportunities.review, "unread"),
     inArray(opportunities.availability, ["open", "unknown"]),
@@ -89,18 +85,22 @@ async function inbox(db: Database, all = false) {
     .from(opportunities)
     .where(all ? undefined : visible)
     .orderBy(desc(opportunities.qualifiedAt));
-  return rows
-    .filter(
-      (row) =>
-        all ||
-        row.sources.some((source) => source !== "FreeHire") ||
-        (!excluded.has(companyName(row.role.company)) &&
-          p &&
-          matches(row.role, p) &&
-          row.qualifiedAt),
-    )
-    .map((row) => present(row, p ?? undefined))
-    .sort((a, b) => score(b) - score(a));
+  return (
+    rows
+      .filter(
+        (row) =>
+          all ||
+          row.sources.some((source) => source !== "FreeHire") ||
+          (!excluded.has(companyName(row.role.company)) &&
+            !(row.employerId && byId.get(row.employerId) === "blocked") &&
+            p &&
+            matches(row.role, p) &&
+            row.qualifiedAt),
+      )
+      .map((row) => present(row, p ?? undefined, byId))
+      // Interested employers come first among eligible matches.
+      .sort((a, b) => interested(b) - interested(a) || score(b) - score(a))
+  );
 }
 export function discoveryRoutes(app: Express, db: Database) {
   const gone = 410;
@@ -203,7 +203,8 @@ export function discoveryRoutes(app: Express, db: Database) {
     if ("limited" in run) return res.sendStatus(limited);
     if ("status" in run && run.status === "failed") return res.sendStatus(failed);
     return res.json(
-      (await inbox(db)).map(({ title, description, company, source, facts, id }) => ({
+      (await inbox(db)).map(({ title, description, company, source, facts, id, employerId }) => ({
+        employerId,
         title,
         description,
         company,

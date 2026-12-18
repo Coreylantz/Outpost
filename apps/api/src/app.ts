@@ -27,6 +27,7 @@ import {
   excludedCompanies,
   integrationSettings,
   jobs,
+  opportunities,
   desc,
   eq,
   type connect,
@@ -58,12 +59,23 @@ export function createApp(db: ReturnType<typeof connect>) {
     res.set("Cache-Control", "no-store");
     next();
   });
-  function tracked(row: typeof jobs.$inferSelect) {
-    return normalize({ ...row, url: openLink(row.id, jobsPath) });
+  const withEmployer = () =>
+    db
+      .select({ row: jobs, employerId: opportunities.employerId })
+      .from(jobs)
+      .leftJoin(opportunities, eq(opportunities.jobId, jobs.id));
+  type Tracked = Awaited<ReturnType<typeof withEmployer>>[number];
+  const present = ({ row, employerId }: Tracked) => ({
+    ...normalize({ ...row, url: openLink(row.id, jobsPath) }),
+    employerId,
+  });
+  async function tracked(id: string) {
+    const [item] = await withEmployer().where(eq(jobs.id, id));
+    return present(item!);
   }
   app.get(jobsPath, async (_req, res) => {
-    const rows = await db.select().from(jobs).orderBy(desc(jobs.createdAt));
-    res.json(rows.map(tracked));
+    const rows = await withEmployer().orderBy(desc(jobs.createdAt));
+    res.json(rows.map(present));
   });
   async function settings() {
     const flags = Object.fromEntries(
@@ -175,23 +187,22 @@ export function createApp(db: ReturnType<typeof connect>) {
       return updated;
     });
     if (!saved) return res.sendStatus(status.notFound);
-    return res.json(tracked(saved));
+    return res.json(await tracked(saved.id));
   });
   app.post(jobsPath, async (req, res) => {
     const input = jobInput.safeParse(req.body);
     if (!input.success) return res.sendStatus(status.invalid);
     const { url } = input.data;
     const find = async (target = url) => {
-      const [match] = await db.select().from(jobs).where(eq(jobs.url, target));
-      return match && tracked(match);
+      const [match] = await withEmployer().where(eq(jobs.url, target));
+      return match && present(match);
     };
     if (url.startsWith(opportunitiesPath + "/")) {
       const id = job.shape.id.safeParse(guardedId(url));
       if (!id.success || url !== openLink(id.data)) return res.sendStatus(status.invalid);
       const row = await review(db, id.data, "saved");
       if (!row?.jobId) return res.sendStatus(status.notFound);
-      const [saved] = await db.select().from(jobs).where(eq(jobs.id, row.jobId));
-      return res.status(status.created).json(tracked(saved!));
+      return res.status(status.created).json(await tracked(row.jobId));
     }
     const existing = await find();
     if (existing) return res.json(existing);
@@ -214,7 +225,7 @@ export function createApp(db: ReturnType<typeof connect>) {
       if (inserted) await linkTracked(tx, index, inserted);
       return inserted;
     });
-    if (saved) return res.status(status.created).json(tracked(saved));
+    if (saved) return res.status(status.created).json(await tracked(saved.id));
     return res.json(await find(snapshot.url));
   });
   const handleError: express.ErrorRequestHandler = (error, _req, res, _next) => {

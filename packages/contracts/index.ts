@@ -113,6 +113,7 @@ export const job = displayPosting.extend({
   notes: tracking.shape.notes.default(""),
   followUp: tracking.shape.followUp.default(null),
   history: z.array(stageEvent).default([]),
+  employerId: postingId.nullable().default(null),
 });
 export type Job = z.infer<typeof job>;
 export type Posting = z.infer<typeof posting>;
@@ -130,7 +131,9 @@ export const integrations = z.strictObject({
   jsearchConfigured: z.boolean(),
 });
 export const discoveryQuery = z.strictObject({ query: label });
-export const results = displayPosting.array();
+export const result = displayPosting.extend({ employerId: postingId.nullish() });
+export const results = result.array();
+export type Result = z.infer<typeof result>;
 export type DiscoveryQuery = z.infer<typeof discoveryQuery>;
 export type Integrations = z.infer<typeof integrations>;
 
@@ -211,6 +214,7 @@ export const industriesPath = "/api/industries";
 export const choices = ["neutral", "interested", "blocked"] as const;
 export type Choice = (typeof choices)[number];
 export const preferenceUpdate = z.strictObject({ preference: z.enum(choices) });
+export const employerPage = "/employers/";
 // Any block wins, then any interest. The cause names an inherited industry, or null for my own choice.
 export function effectivePreference(
   own: Choice,
@@ -223,8 +227,41 @@ export function effectivePreference(
   }
   return { preference: "neutral" as Choice, cause: null };
 }
-export type Sourced = { value: string; source: string; retrievedAt: string };
-export type EmployerProfile = Partial<Record<"website" | "overview" | "type" | "logo", Sourced>>;
+const choice = z.enum(choices);
+const sourced = z.object({ value: z.string(), source: z.string(), retrievedAt: z.iso.datetime() });
+const employerProfile = z
+  .object({ website: sourced, overview: sourced, type: sourced, logo: sourced })
+  .partial();
+export const employerView = z.object({
+  id: postingId,
+  name: z.string(),
+  domain: z.string().nullable(),
+  preference: choice,
+  profile: employerProfile,
+  hasLogo: z.boolean(),
+  effective: z.object({ preference: choice, cause: z.string().nullable() }),
+  industries: z.array(
+    z.object({
+      id: postingId,
+      name: z.string(),
+      preference: choice,
+      source: z.string(),
+      retrievedAt: z.string(),
+    }),
+  ),
+  roles: z.array(
+    z.object({
+      id: postingId,
+      title: z.string(),
+      review: z.string(),
+      jobId: postingId.nullable(),
+      stage: z.enum(stages).nullable(),
+    }),
+  ),
+});
+export type EmployerView = z.infer<typeof employerView>;
+export type Sourced = z.infer<typeof sourced>;
+export type EmployerProfile = z.infer<typeof employerProfile>;
 // Hiring platforms host many employers, so their domains never identify one.
 export function hiringPlatform(url: string) {
   return (

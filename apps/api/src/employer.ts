@@ -1,6 +1,7 @@
 import {
   effectivePreference,
   hiringPlatform,
+  type Choice,
   type EmployerProfile,
   type Role,
   type Sourced,
@@ -9,10 +10,13 @@ import {
   employerIndustries,
   employers,
   eq,
+  excludedCompanies,
   industries,
   isNull,
   jobs,
+  ne,
   opportunities,
+  or,
   sql,
 } from "@job-hunter/database";
 import type { Database } from "./opportunities";
@@ -77,6 +81,39 @@ export async function linkEmployers(db: Database) {
         await tx.update(opportunities).set({ employerId }).where(eq(opportunities.id, row.id));
     }
   });
+}
+
+// Effective choices for employers affected by any preference, plus name exclusions.
+export async function employerChoices(db: Pick<Database, "select">) {
+  const rows = await db
+    .select({
+      id: employers.id,
+      key: employers.key,
+      own: employers.preference,
+      name: industries.name,
+      preference: industries.preference,
+    })
+    .from(employers)
+    .leftJoin(employerIndustries, eq(employerIndustries.employerId, employers.id))
+    .leftJoin(industries, eq(industries.id, employerIndustries.industryId))
+    .where(or(ne(employers.preference, "neutral"), ne(industries.preference, "neutral")));
+  const grouped = new Map<
+    string,
+    { key: string; own: Choice; industries: { name: string; preference: Choice }[] }
+  >();
+  for (const { id, key, own, name, preference } of rows) {
+    const entry = grouped.get(id) ?? { key, own, industries: [] };
+    if (name && preference) entry.industries.push({ name, preference });
+    grouped.set(id, entry);
+  }
+  const byId = new Map<string, Choice>();
+  const blockedKeys = new Set((await db.select().from(excludedCompanies)).map((row) => row.key));
+  for (const [id, { key, own, industries: classified }] of grouped) {
+    const { preference } = effectivePreference(own, classified);
+    byId.set(id, preference);
+    if (preference === "blocked") blockedKeys.add(key);
+  }
+  return { byId, blockedKeys };
 }
 
 export async function employerProfile(db: Pick<Database, "select">, id: string) {

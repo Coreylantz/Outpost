@@ -291,4 +291,39 @@ describe.runIf(databaseUrl)("employers", () => {
       .expect(ok, ["Elsewhere"]);
     expect((await api.get(path)).body.preference).toBe("neutral");
   });
+
+  it("Given an interested employer, When I list recommendations, Then its roles come first", async () => {
+    const other = {
+      ...offer,
+      company: "Contoso",
+      company_slug: "contoso",
+      external_id: "contoso:1",
+    };
+    await search(other, offer);
+    const [first, second] = await api.get(opportunities).then((response) => response.body);
+    await api
+      .patch(employers + "/" + second.employerId)
+      .send({ preference: "interested" })
+      .expect(ok);
+    const [top, next] = (await api.get(opportunities)).body;
+    expect([top.company, next.company]).toEqual([second.company, first.company]);
+    expect(top.employerPreference).toBe("interested");
+  });
+
+  it("Given a blocked industry, When I search again, Then its employers are skipped and clearing the block restores them unread", async () => {
+    const { defense } = await classified();
+    await api.patch(defense).send({ preference: "blocked" }).expect(ok);
+    expect(await api.get(opportunities).then((response) => response.body)).toEqual([]);
+    await search(offer, {
+      ...offer,
+      external_id: "northwind:2",
+      title: "Senior Frontend Developer",
+    });
+    const [run] = (await api.get(runs)).body;
+    expect(run.counts).toMatchObject({ excluded: both, new: 0 });
+    await api.patch(defense).send({ preference: "neutral" }).expect(ok);
+    expect(await api.get(opportunities).then((response) => response.body)).toMatchObject([
+      { company: "Northwind", review: "unread" },
+    ]);
+  });
 });

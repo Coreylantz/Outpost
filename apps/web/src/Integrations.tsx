@@ -1,8 +1,10 @@
 import { PostingSummary } from "./PostingSummary";
+import { EmployerMark } from "./Employer";
 import { useLoader } from "./useLoader";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   discoveryPath,
+  employerPage,
   lookupPath,
   employerResult,
   intermediary,
@@ -13,6 +15,7 @@ import {
   results,
   type Posting,
   type Integrations,
+  type Result,
 } from "@job-hunter/contracts";
 export const settingsPath = "/settings";
 
@@ -153,7 +156,11 @@ export function Search({ save, saving, failed }: SearchProps) {
   );
 }
 
-function Match({ item, save, saving }: Pick<SearchProps, "save" | "saving"> & { item: Posting }) {
+function Match({
+  item: { employerId, ...item },
+  save,
+  saving,
+}: Pick<SearchProps, "save" | "saving"> & { item: Result }) {
   const lookup = useMutation({
     networkMode: "always",
     mutationFn: async () => {
@@ -180,10 +187,16 @@ function Match({ item, save, saving }: Pick<SearchProps, "save" | "saving"> & { 
       }}
     >
       <summary>
+        <EmployerMark id={employerId} name={item.company} />
         <strong>{item.title}</strong>
         <br />
         {item.company}
       </summary>
+      {employerId && (
+        <p>
+          <a href={employerPage + employerId}>About {item.company}</a>
+        </p>
+      )}
       {checking && <p role="status">Looking for employer posting…</p>}
       {!waiting && (
         <p>

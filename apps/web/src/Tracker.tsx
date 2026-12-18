@@ -3,6 +3,7 @@ import { useLoader } from "./useLoader";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
+  employerPage,
   jobsPath,
   job,
   stages,
@@ -12,8 +13,8 @@ import {
   type TrackingUpdate,
 } from "@job-hunter/contracts";
 import { Board } from "./Board";
+import { EmployerMark } from "./Employer";
 
-const firstLetter = 0;
 // Swedish short dates match the date input’s YYYY-MM-DD in local time, including near UTC midnight.
 const day = new Intl.DateTimeFormat("sv-SE");
 const shortDate = new Intl.DateTimeFormat(undefined, {
@@ -104,9 +105,7 @@ export function Tracker({ jobs, clearNotice }: { jobs: Job[]; clearNotice: () =>
   function card(item: Job) {
     return (
       <article className="job" data-selected={item.id === selected}>
-        <span className="initial" aria-hidden="true">
-          {item.company.charAt(firstLetter).toUpperCase()}
-        </span>
+        <EmployerMark id={item.employerId} name={item.company} />
         <div className="identity">
           <button
             id={item.id}
@@ -116,7 +115,13 @@ export function Tracker({ jobs, clearNotice }: { jobs: Job[]; clearNotice: () =>
           >
             {item.title}
           </button>
-          <p>{item.company}</p>
+          <p>
+            {item.employerId ? (
+              <a href={employerPage + item.employerId}>{item.company}</a>
+            ) : (
+              item.company
+            )}
+          </p>
         </div>
         <span className="when">
           {item.followUp

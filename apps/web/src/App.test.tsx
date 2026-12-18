@@ -4,7 +4,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, cleanup } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { integrationsPath, discoveryPath, jobsPath, manualEntryCode } from "@job-hunter/contracts";
+import {
+  employerPage,
+  integrationsPath,
+  discoveryPath,
+  jobsPath,
+  manualEntryCode,
+} from "@job-hunter/contracts";
 import { App } from "./App";
 
 HTMLDialogElement.prototype.showModal = function () {
@@ -13,6 +19,7 @@ HTMLDialogElement.prototype.showModal = function () {
 HTMLDialogElement.prototype.close = function () {
   this.open = false;
 };
+const employerId = crypto.randomUUID();
 const posting = {
   id: crypto.randomUUID(),
   title: "Developer",
@@ -188,6 +195,7 @@ it("Given an enabled provider, When I preview a match, Then it is only stored af
     url: posting.url,
     company: posting.company,
     source: "FreeHire",
+    employerId,
   };
   const request = vi
     .fn()
@@ -210,8 +218,26 @@ it("Given an enabled provider, When I preview a match, Then it is only stored af
       body: JSON.stringify({ query: "frontend" }),
     }),
   );
+  expect(screen.getByRole("link", { name: "About Acme" })).toHaveAttribute(
+    "href",
+    employerPage + employerId,
+  );
   await user.click(screen.getByRole("button", { name: "Save job" }));
   expect(await screen.findByRole("button", { name: posting.title })).toBeTruthy();
+  const [, saved] = request.mock.lastCall ?? [];
+  expect(JSON.parse(saved.body).employerId).toBeUndefined();
+});
+it("Given a tracked job with a known employer, When I view my jobs, Then the company links to its profile", async () => {
+  const employerId = crypto.randomUUID();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json([{ ...posting, employerId }])),
+  );
+  setup();
+  expect(await screen.findByRole("link", { name: "Acme" })).toHaveAttribute(
+    "href",
+    employerPage + employerId,
+  );
 });
 it("Given a blocked posting, When I paste its text, Then I can edit the parsed details locally", async () => {
   const request = vi.fn().mockResolvedValueOnce(Response.json([]));

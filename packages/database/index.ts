@@ -10,7 +10,7 @@ export {
   industries,
   employerIndustries,
 } from "./schema";
-export { sql, desc, eq, and, or, arrayOverlaps, inArray, isNull } from "drizzle-orm";
+export { sql, desc, eq, ne, and, or, arrayOverlaps, inArray, isNull } from "drizzle-orm";
 
 export function connect(connectionString = process.env.DATABASE_URL) {
   if (!connectionString) throw new Error("DATABASE_URL is required.");

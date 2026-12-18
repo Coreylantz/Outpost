@@ -1,9 +1,11 @@
 import { useLoader } from "./useLoader";
 import { Integrations, Search, settingsPath } from "./Integrations";
 import { Tracker } from "./Tracker";
+import { EmployerPage } from "./Employer";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  employerPage,
   job,
   jobInput,
   jobsPath,
@@ -183,9 +185,13 @@ function JobPanel({ panel, onSave }: { panel: Panel; onSave: (message: string) =
 
 export function App() {
   const isSettings = location.pathname === settingsPath;
+  const employerId = location.pathname.startsWith(employerPage)
+    ? location.pathname.slice(employerPage.length)
+    : undefined;
   useEffect(() => {
-    document.title = isSettings ? "Settings · Job Hunter" : "Job tracker · Job Hunter";
-  }, [isSettings]);
+    if (!employerId)
+      document.title = isSettings ? "Settings · Job Hunter" : "Job tracker · Job Hunter";
+  }, [isSettings, employerId]);
   const dialog = useRef<HTMLDialogElement>(null);
   const [panel, setPanel] = useState<Panel>();
   function close() {
@@ -202,7 +208,7 @@ export function App() {
     queryKey: jobsKey,
     queryFn: loadJobs,
     retry: false,
-    enabled: !offline && !isSettings,
+    enabled: !offline && !isSettings && !employerId,
   });
   const loading = useLoader(jobs.isLoading);
   useEffect(() => {
@@ -285,7 +291,7 @@ export function App() {
             Menu
           </button>
           <nav id="navigation" aria-label="Main" popover="auto">
-            <a href="/" aria-current={isSettings ? undefined : "page"}>
+            <a href="/" aria-current={isSettings || employerId ? undefined : "page"}>
               Job tracker
             </a>
             <a href={settingsPath} aria-current={isSettings ? "page" : undefined}>
@@ -294,7 +300,11 @@ export function App() {
           </nav>
         </div>
       </header>
-      {isSettings ? (
+      {employerId ? (
+        <main id="main" tabIndex={-1} className="wrap settings employer">
+          <EmployerPage id={employerId} />
+        </main>
+      ) : isSettings ? (
         <main id="main" tabIndex={-1} className="wrap settings">
           <h1>Settings</h1>
           <section aria-labelledby="integration-title">

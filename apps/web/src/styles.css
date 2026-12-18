@@ -512,7 +512,29 @@ summary {
 .skip:not(:focus) {
   transform: translateY(calc(-100% - 2rem));
 }
-.posting dl div {
+img.initial {
+  object-fit: contain;
+  background: var(--surface);
+}
+.employer fieldset label {
+  display: inline-flex;
+  gap: 0.4rem;
+  margin-inline-end: 1.25rem;
+}
+.plain {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.employer-title {
+  justify-content: start;
+}
+summary .initial {
+  float: inline-start;
+  margin-inline-end: 0.75rem;
+}
+:is(.posting dl, .profile) div {
   display: grid;
   grid-template-columns: minmax(0, 7rem) minmax(0, 1fr);
   gap: 0.5rem 1rem;
@@ -520,7 +542,8 @@ summary {
 .posting dt {
   font-weight: 600;
 }
-.posting dd {
+.posting dd,
+.profile dd {
   margin: 0;
 }
 .posting ul {

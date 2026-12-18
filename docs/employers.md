@@ -38,4 +38,6 @@ Search results carry no website or logo, so enrichment needs a company lookup an
 
 Keep the service inside the Node API. Share validated contracts with the web app and MCP. Use three new tables and the existing opportunity-to-job link. Keep industries broad and flat. A Defence block applies to known classifications. It cannot establish whether a software firm has defence contracts. Leave unknowns visible for personal research.
 
+Run `pnpm db:migrate` after pulling. On its next start the API links existing roles to employers and turns name exclusions for known employers into blocks.
+
 Use fixtures and prove each test fails for the intended reason before implementing. Run the repository checks in AGENTS.md, including migration and browser coverage where relevant. Update tickets with verified results and outstanding checks. Record consequential decisions separately. No website crawling, AI, scheduled enrichment or new infrastructure.

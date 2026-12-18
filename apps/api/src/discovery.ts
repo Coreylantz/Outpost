@@ -4,7 +4,6 @@ import {
   and,
   isNull,
   inArray,
-  excludedCompanies,
   eq,
   integrationSettings,
   profiles,
@@ -12,7 +11,7 @@ import {
   sql,
   desc,
 } from "@job-hunter/database";
-import { companyName } from "./employer";
+import { companyName, employerChoices } from "./employer";
 import { lockedIndex, matches, remember, type Database } from "./opportunities";
 import { searchProvider, pageSize } from "./providers";
 
@@ -36,7 +35,7 @@ export async function saveProfile(db: Database, preferences: Preferences) {
           inArray(opportunities.availability, ["open", "unknown"]),
         ),
       );
-    const excluded = new Set((await tx.select().from(excludedCompanies)).map((row) => row.key));
+    const excluded = (await employerChoices(tx)).blockedKeys;
     const ids = candidates
       .filter(({ role }) => !excluded.has(companyName(role.company)) && matches(role, preferences))
       .map((row) => row.id);
@@ -152,7 +151,8 @@ export async function runDiscovery(
     }
     if (!failed && found.length) {
       const index = await lockedIndex(tx, found);
-      const excluded = new Set((await tx.select().from(excludedCompanies)).map((row) => row.key));
+      // Skip known blocks before storing roles or making any follow-up request.
+      const excluded = (await employerChoices(tx)).blockedKeys;
       for (const role of found) {
         if (excluded.has(companyName(role.company))) {
           counts.excluded++;
