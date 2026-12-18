@@ -6,6 +6,9 @@ export {
   excludedCompanies,
   jobs,
   integrationSettings,
+  employers,
+  industries,
+  employerIndustries,
 } from "./schema";
 export { sql, desc, eq, and, or, arrayOverlaps, inArray, isNull } from "drizzle-orm";
 

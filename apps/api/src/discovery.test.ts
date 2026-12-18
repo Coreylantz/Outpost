@@ -138,7 +138,7 @@ describe.runIf(databaseUrl)("saved discovery", () => {
   afterEach(async () => {
     vi.unstubAllGlobals();
     await db.$client.query(
-      "DELETE FROM integrations; DELETE FROM excluded_companies; DELETE FROM discovery_runs; DELETE FROM discovery_preferences; DELETE FROM opportunities",
+      "DELETE FROM integrations; DELETE FROM excluded_companies; DELETE FROM discovery_runs; DELETE FROM discovery_preferences; DELETE FROM opportunities; DELETE FROM employers; DELETE FROM industries",
     );
   });
   afterAll(async () => {

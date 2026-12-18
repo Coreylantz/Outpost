@@ -1,5 +1,22 @@
-import type { Job, Stage, Preferences, Role, RunCounts } from "@job-hunter/contracts";
-import { boolean, date, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import type {
+  Choice,
+  EmployerProfile,
+  Job,
+  Stage,
+  Preferences,
+  Role,
+  RunCounts,
+} from "@job-hunter/contracts";
+import {
+  boolean,
+  date,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 export const jobs = pgTable("jobs", {
   id: uuid().primaryKey().defaultRandom(),
@@ -28,6 +45,38 @@ export const excludedCompanies = pgTable("excluded_companies", {
 });
 
 const instant = (name: string) => timestamp(name, { withTimezone: true });
+export const employers = pgTable("employers", {
+  id: uuid().primaryKey().defaultRandom(),
+  // Normalized name, as used by company exclusions.
+  key: text().notNull().unique(),
+  name: text().notNull(),
+  domain: text().unique(),
+  providerSlug: text("provider_slug"),
+  profile: jsonb().$type<EmployerProfile>().notNull().default({}),
+  // One cached image, base64 encoded, served locally.
+  logo: text(),
+  logoType: text("logo_type"),
+  preference: text().$type<Choice>().notNull().default("neutral"),
+});
+export const industries = pgTable("industries", {
+  id: uuid().primaryKey().defaultRandom(),
+  name: text().notNull().unique(),
+  preference: text().$type<Choice>().notNull().default("neutral"),
+});
+export const employerIndustries = pgTable(
+  "employer_industries",
+  {
+    employerId: uuid("employer_id")
+      .notNull()
+      .references(() => employers.id, { onDelete: "cascade" }),
+    industryId: uuid("industry_id")
+      .notNull()
+      .references(() => industries.id, { onDelete: "cascade" }),
+    source: text().notNull(),
+    retrievedAt: instant("retrieved_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.employerId, table.industryId] })],
+);
 export const profiles = pgTable("discovery_preferences", {
   id: text().primaryKey(),
   preferences: jsonb().$type<Preferences>().notNull(),
@@ -56,4 +105,5 @@ export const opportunities = pgTable("opportunities", {
   jobId: uuid("job_id")
     .unique()
     .references(() => jobs.id, { onDelete: "cascade" }),
+  employerId: uuid("employer_id").references(() => employers.id, { onDelete: "set null" }),
 });

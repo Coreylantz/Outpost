@@ -3,7 +3,7 @@ import { configDefaults, defineConfig } from "vitest/config";
 
 if (existsSync(".env")) process.loadEnvFile();
 
-const databaseTests = ["apps/api/src/{jobs,discovery}.test.ts"];
+const databaseTests = ["apps/api/src/{jobs,discovery,employers}.test.ts"];
 export default defineConfig({
   test: {
     projects: [

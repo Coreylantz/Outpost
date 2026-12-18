@@ -1,4 +1,4 @@
-# Employer service V1 · Planned
+# Employer service V1 · In review
 
 I want to see who is hiring, prioritize employers I like and avoid employers or broad industries I block.
 
@@ -22,6 +22,19 @@ flowchart LR
     O -->|Optional employer ID| A
     O -->|Optional job ID| J[(Tracked jobs)]
 ```
+
+## Provider capabilities · 2026-12-18
+
+Checked against the [FreeHire OpenAPI schema](https://freehire.me/openapi.yaml) and one live OpenTable record. JSearch cannot be enabled.
+
+| Evidence                                    | Where FreeHire supplies it                    | Use                                                    |
+| ------------------------------------------- | --------------------------------------------- | ------------------------------------------------------ |
+| Company name and `company_slug`             | Every search result                           | Local resolution and the provider record to enrich     |
+| `via_recruiter`                             | Search results, only when the posting says so | Leave the role unresolved. Absence proves nothing.     |
+| Website, tagline, industries, company types | Company lookup by slug                        | Profile values sourced to that lookup                  |
+| Logo                                        | Job lookup only, through `logo.freehire.me`   | One bounded WebP, PNG, JPEG or GIF cached per employer |
+
+Search results carry no website or logo, so enrichment needs a company lookup and a job lookup. FreeHire industries are already a flat list, for example `software-development` and `defense`. Its company website is the provider's record, not proof of ownership. Manually saved roles have no provider slug, so they cannot be enriched until a search finds the same employer.
 
 Keep the service inside the Node API. Share validated contracts with the web app and MCP. Use three new tables and the existing opportunity-to-job link. Keep industries broad and flat. A Defence block applies to known classifications. It cannot establish whether a software firm has defence contracts. Leave unknowns visible for personal research.
 

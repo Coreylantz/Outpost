@@ -10,7 +10,7 @@ import {
   sql,
   type connect,
 } from "@job-hunter/database";
-import { companyName } from "./employer";
+import { companyName, resolveEmployer } from "./employer";
 import { normalize } from "./normalize";
 import { fingerprint } from "./providers";
 
@@ -192,7 +192,11 @@ export async function linkTracked(
 ) {
   const keys = identity(role);
   const existing = index.find(keys).find((row) => !row.jobId);
-  const fields = { review: "saved" as const, jobId: job.id };
+  const fields = {
+    review: "saved" as const,
+    jobId: job.id,
+    employerId: existing?.employerId ?? (await resolveEmployer(tx, role)),
+  };
   if (existing) {
     await tx.update(opportunities).set(fields).where(eq(opportunities.id, existing.id));
     Object.assign(existing, fields);
@@ -263,6 +267,7 @@ export async function remember(
     sources: [...new Set([...(prior?.sources ?? []), source])],
     identities: [...new Set([...(prior?.identities ?? []), ...keys])],
     lastSeen: now,
+    employerId: prior?.employerId ?? (await resolveEmployer(tx, merged)),
     qualifiedAt: prior?.qualifiedAt ?? (eligible && !role.closed ? now : null),
     ...(changed && prior.availability === "open"
       ? { availability: "unknown" as const, checkedAt: null, evidence: null }

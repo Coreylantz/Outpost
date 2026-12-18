@@ -62,6 +62,7 @@ function present(row: Opportunity, p?: Preferences) {
     id: row.id,
     review: row.review,
     jobId: row.jobId,
+    employerId: row.employerId,
     sources: row.sources,
     firstSeen: row.firstSeen,
     lastSeen: row.lastSeen,

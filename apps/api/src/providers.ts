@@ -16,8 +16,8 @@ const maxBytes = 2_000_000;
 const timeoutMs = 10_000;
 const unavailable = "Search unavailable";
 
-export async function readPage(response: Response) {
-  if (!response.ok || !response.body || Number(response.headers.get("content-length")) > maxBytes) {
+export async function readBody(response: Response, limit = maxBytes) {
+  if (!response.ok || !response.body || Number(response.headers.get("content-length")) > limit) {
     await response.body?.cancel();
     throw new Error(unavailable);
   }
@@ -25,10 +25,13 @@ export async function readPage(response: Response) {
   let bytes = 0;
   for await (const chunk of response.body) {
     bytes += chunk.byteLength;
-    if (bytes > maxBytes) throw new Error(unavailable);
+    if (bytes > limit) throw new Error(unavailable);
     chunks.push(chunk);
   }
-  return JSON.parse(Buffer.concat(chunks).toString()) as Record<string, unknown>;
+  return Buffer.concat(chunks);
+}
+export async function readPage(response: Response) {
+  return JSON.parse((await readBody(response)).toString()) as Record<string, unknown>;
 }
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -151,6 +154,8 @@ export async function searchProvider({ provider, query, profile, offset }: Provi
       origin,
       externalId,
       closed: Boolean(row.closed_at),
+      companySlug: typeof row.company_slug === "string" ? row.company_slug : undefined,
+      viaRecruiter: row.via_recruiter === true,
       fingerprint: fingerprint(item.description),
       publishedAt: typeof row.posted_at === "string" ? row.posted_at : undefined,
     });

@@ -4,6 +4,8 @@ import { normalize } from "./normalize";
 import express from "express";
 import {
   discoveryPath,
+  employersPath,
+  industriesPath,
   exclusionsPath,
   exclusionUpdate,
   opportunitiesPath,
@@ -20,6 +22,8 @@ import {
   trackingUpdate,
 } from "@job-hunter/contracts";
 import {
+  and,
+  employers,
   excludedCompanies,
   integrationSettings,
   jobs,
@@ -30,6 +34,7 @@ import {
 import { importPosting } from "./import";
 
 import { discoveryRoutes } from "./discoveryRoutes";
+import { employerRoutes } from "./employerRoutes";
 import { review, lockedIndex, linkTracked } from "./opportunities";
 
 const status = {
@@ -75,16 +80,28 @@ export function createApp(db: ReturnType<typeof connect>) {
   app.get(integrationsPath, async (_req, res) => {
     res.json(await settings());
   });
+  // Exclusions are name rows plus blocked employers, so JH-18 clients keep working.
   async function listExclusions() {
-    const rows = await db
-      .select({ company: excludedCompanies.company })
-      .from(excludedCompanies)
-      .orderBy(excludedCompanies.key);
-    return rows.map((row) => row.company);
+    const names = await db.select().from(excludedCompanies);
+    const blocked = await db
+      .select({ key: employers.key, company: employers.name })
+      .from(employers)
+      .where(eq(employers.preference, "blocked"));
+    return [...names, ...blocked]
+      .sort((a, b) => a.key.localeCompare(b.key))
+      .map((row) => row.company);
   }
   app.get(exclusionsPath, async (_req, res) => res.json(await listExclusions()));
   app.use(
-    [jobsPath, integrationsPath, discoveryPath, discoveryBase, opportunitiesPath],
+    [
+      jobsPath,
+      integrationsPath,
+      discoveryPath,
+      discoveryBase,
+      opportunitiesPath,
+      employersPath,
+      industriesPath,
+    ],
     express.json({ limit: "512kb" }),
     (req, res, next) => {
       if (req.method === "GET" || req.method === "HEAD") return next();
@@ -104,8 +121,22 @@ export function createApp(db: ReturnType<typeof connect>) {
     if (!input.success) return res.sendStatus(status.invalid);
     const { company, excluded } = input.data;
     const key = companyName(company);
-    if (excluded) await db.insert(excludedCompanies).values({ key, company }).onConflictDoNothing();
-    else await db.delete(excludedCompanies).where(eq(excludedCompanies.key, key));
+    const known = eq(employers.key, key);
+    if (excluded) {
+      const [employer] = await db
+        .update(employers)
+        .set({ preference: "blocked" })
+        .where(known)
+        .returning();
+      if (!employer)
+        await db.insert(excludedCompanies).values({ key, company }).onConflictDoNothing();
+    } else {
+      await db
+        .update(employers)
+        .set({ preference: "neutral" })
+        .where(and(known, eq(employers.preference, "blocked")));
+      await db.delete(excludedCompanies).where(eq(excludedCompanies.key, key));
+    }
     return res.json(await listExclusions());
   });
   app.patch(integrationsPath, async (req, res) => {
@@ -120,6 +151,7 @@ export function createApp(db: ReturnType<typeof connect>) {
     res.json(await settings());
   });
   discoveryRoutes(app, db);
+  employerRoutes(app, db);
   app.patch(jobsPath + "/:id", async (req, res) => {
     const id = job.shape.id.safeParse(req.params.id);
     const input = trackingUpdate.safeParse(req.body);

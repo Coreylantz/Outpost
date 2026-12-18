@@ -198,8 +198,39 @@ export type Role = Omit<Posting, "url"> & {
   publishedAt?: string;
   fingerprint?: string;
   closed?: boolean;
+  companySlug?: string;
+  viaRecruiter?: boolean;
 };
 export type RunCounts = Record<
   "fetched" | "new" | "known" | "excluded" | "unresolved" | "closed",
   number
 >;
+
+export const employersPath = "/api/employers";
+export const industriesPath = "/api/industries";
+export const choices = ["neutral", "interested", "blocked"] as const;
+export type Choice = (typeof choices)[number];
+export const preferenceUpdate = z.strictObject({ preference: z.enum(choices) });
+// Any block wins, then any interest. The cause names an inherited industry, or null for my own choice.
+export function effectivePreference(
+  own: Choice,
+  industries: { name: string; preference: Choice }[],
+) {
+  for (const choice of ["blocked", "interested"] as const) {
+    if (own === choice) return { preference: choice, cause: null };
+    const industry = industries.find((item) => item.preference === choice);
+    if (industry) return { preference: choice, cause: industry.name };
+  }
+  return { preference: "neutral" as Choice, cause: null };
+}
+export type Sourced = { value: string; source: string; retrievedAt: string };
+export type EmployerProfile = Partial<Record<"website" | "overview" | "type" | "logo", Sourced>>;
+// Hiring platforms host many employers, so their domains never identify one.
+export function hiringPlatform(url: string) {
+  return (
+    intermediary(url) ||
+    /(^|\.)(greenhouse\.io|lever\.co|ashbyhq\.com|myworkdayjobs\.com|icims\.com|smartrecruiters\.com|workable\.com)$/i.test(
+      new URL(url).hostname,
+    )
+  );
+}

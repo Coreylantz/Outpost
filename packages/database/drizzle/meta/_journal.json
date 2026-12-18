@@ -43,6 +43,13 @@
       "when": 1797614345441,
       "tag": "0005_discovery",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797626736169,
+      "tag": "0006_employers",
+      "breakpoints": true
     }
   ]
 }
