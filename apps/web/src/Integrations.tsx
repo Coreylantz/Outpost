@@ -1,3 +1,4 @@
+import { useLoader } from "./useLoader";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   discoveryPath,
@@ -37,6 +38,8 @@ function Switches({ current }: { current: Integrations }) {
     },
     networkMode: "always",
   });
+  const updating = useLoader(toggle.isPending);
+  const busy = toggle.isPending || updating;
   return (
     <>
       <p>Changes apply immediately. Turning off a source keeps your saved jobs.</p>
@@ -57,9 +60,9 @@ function Switches({ current }: { current: Integrations }) {
               aria-label={name}
               aria-describedby={name}
               disabled={locked}
-              aria-disabled={toggle.isPending || locked}
+              aria-disabled={busy || locked}
               onClick={() => {
-                if (!toggle.isPending) toggle.mutate(name);
+                if (!busy) toggle.mutate(name);
               }}
             >
               {current[name] ? "On" : "Off"}
@@ -67,8 +70,8 @@ function Switches({ current }: { current: Integrations }) {
           </div>
         );
       })}
-      {toggle.isError && <p role="alert">Couldn’t change this setting. Try again.</p>}
-      {toggle.isPending && <p role="status">Updating…</p>}
+      {!updating && toggle.isError && <p role="alert">Couldn’t change this setting. Try again.</p>}
+      {updating && <p role="status">Updating…</p>}
     </>
   );
 }
@@ -92,7 +95,9 @@ type SearchProps = {
 };
 export function Search({ save, saving, failed }: SearchProps) {
   const search = useMutation({ mutationFn: discover, networkMode: "always" });
-  const [first] = search.data ?? [];
+  const searching = useLoader(search.isPending);
+  const matches = searching ? undefined : search.data;
+  const [first] = matches ?? [];
   return (
     <>
       <form
@@ -114,29 +119,29 @@ export function Search({ save, saving, failed }: SearchProps) {
           Try “Senior frontend engineer in Toronto”. Search uses your keywords and the Canada filter
           with enabled services. Leave out personal information.
         </p>
-        <button disabled={search.isPending || saving} className="primary">
-          {search.isPending ? "Searching…" : "Search"}
+        <button disabled={search.isPending || searching || saving} className="primary">
+          {searching ? "Searching…" : "Search"}
         </button>
       </form>
-      {search.data === null && (
+      {matches === null && (
         <p role="status">
           Enable a search integration in <a href={settingsPath}>Settings</a> to discover jobs.
         </p>
       )}
-      {search.isError && (
+      {!searching && search.isError && (
         <p role="alert">
           Search failed. Check <a href={settingsPath}>Settings</a> or try again later.
         </p>
       )}
-      {search.data && (
+      {matches && (
         <p role="status">
           {first
-            ? `Results from ${first.source} (${search.data.length})`
+            ? `Results from ${first.source} (${matches.length})`
             : "No matches. Try different keywords."}
         </p>
       )}
       {failed && <p role="alert">Couldn’t save this job. Try again.</p>}
-      {search.data?.map((item) => (
+      {matches?.map((item) => (
         <details key={item.url}>
           <summary>
             <strong>{item.title}</strong>
@@ -165,6 +170,8 @@ export function Integrations() {
     retry: false,
     networkMode: "always",
   });
+  const loading = useLoader(query.isLoading);
+  if (loading) return <p role="status">Loading integrations…</p>;
   if (query.isError)
     return (
       <>
@@ -172,6 +179,6 @@ export function Integrations() {
         <button onClick={() => void query.refetch()}>Retry</button>
       </>
     );
-  if (query.isPending) return <p role="status">Loading integrations…</p>;
+  if (query.isPending) return null;
   return <Switches current={query.data} />;
 }

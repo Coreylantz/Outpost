@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, cleanup } from "@testing-library/react";
+import { act, render, screen, cleanup } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { integrationsPath, discoveryPath, jobsPath, manualEntryCode } from "@job-hunter/contracts";
@@ -266,4 +266,50 @@ it("Given no search integrations, When I search, Then I can go directly to setti
   await user.click(screen.getByRole("button", { name: "Search" }));
   const notice = await screen.findByText(/Enable a search integration/);
   expect(notice.querySelector("a")?.getAttribute("href")).toBe("/settings");
+});
+
+const delayMs = 300;
+const minimumMs = 400;
+const tickMs = 1;
+
+it("Given a fast tracker request, When jobs arrive before the delay, Then the loader never appears", async () => {
+  vi.useFakeTimers();
+  try {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json([posting])));
+    setup();
+    await act(() => vi.advanceTimersByTimeAsync(delayMs - tickMs));
+    expect(screen.getByRole("button", { name: posting.title })).toBeVisible();
+    await act(() => vi.advanceTimersByTimeAsync(tickMs));
+    expect(screen.queryByText("Loading jobs…")).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("Given a slow tracker request, When it finishes just after loading appears, Then loading stays visible for 400 ms", async () => {
+  vi.useFakeTimers();
+  try {
+    let finish!: (response: Response) => void;
+    vi.stubGlobal(
+      "fetch",
+      () =>
+        new Promise<Response>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    setup();
+    const loader = () => screen.queryByText("Loading jobs…");
+    await act(() => vi.advanceTimersByTimeAsync(delayMs - tickMs));
+    expect(loader()).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(tickMs));
+    expect(loader()).toBeVisible();
+    finish(Response.json([posting]));
+    await act(() => vi.advanceTimersByTimeAsync(minimumMs - tickMs));
+    expect(loader()).toBeVisible();
+    await act(() => vi.advanceTimersByTimeAsync(tickMs));
+    expect(loader()).toBeNull();
+    expect(screen.getByRole("button", { name: posting.title })).toBeVisible();
+  } finally {
+    vi.useRealTimers();
+  }
 });

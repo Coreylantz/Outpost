@@ -1,3 +1,4 @@
+import { useLoader } from "./useLoader";
 import { Integrations, Search, settingsPath } from "./Integrations";
 import { Tracker } from "./Tracker";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -67,15 +68,19 @@ function JobPanel({ panel, onSave }: { panel: Panel; onSave: (message: string) =
       ]);
     },
   });
-  function submit(data: JobInput) {
-    save.mutate(data, {
-      onSuccess: (result) => {
-        if (result) onSave(result.isNew ? "Job saved." : "Job already saved.");
-      },
-    });
-  }
+  const saving = useLoader(save.isPending);
+  const busy = save.isPending || saving;
+  useEffect(() => {
+    if (save.data && !saving) onSave(save.data.isNew ? "Job saved." : "Job already saved.");
+  }, [save.data, saving, onSave]);
+  const submit = save.mutate;
   if (panel !== "Add job")
-    return <Search save={submit} saving={save.isPending} failed={save.isError} />;
+    return (
+      <>
+        {saving && <p role="status">Saving…</p>}
+        <Search save={submit} saving={busy} failed={!saving && save.isError} />
+      </>
+    );
   return (
     <form
       onSubmit={(event) => {
@@ -103,13 +108,13 @@ function JobPanel({ panel, onSave }: { panel: Panel; onSave: (message: string) =
             setInvalid(false);
             save.reset();
           }}
-          readOnly={save.isPending}
+          readOnly={busy}
         />
       </label>
       {!draft && !pasting && (
         <button
           type="button"
-          disabled={save.isPending}
+          disabled={busy}
           onClick={() => {
             setPasting(true);
             setInvalid(false);
@@ -166,11 +171,11 @@ function JobPanel({ panel, onSave }: { panel: Panel; onSave: (message: string) =
       {invalid && (
         <p role="alert">Use a public http or https link and check that the details are complete.</p>
       )}
-      {save.isError && (
+      {!saving && save.isError && (
         <p role="alert">Unable to save this job. Check your connection and try again.</p>
       )}
-      <button className="primary" disabled={save.isPending}>
-        {pasting ? "Review details" : save.isPending ? "Saving…" : "Save job"}
+      <button className="primary" disabled={busy}>
+        {pasting ? "Review details" : saving ? "Saving…" : "Save job"}
       </button>
     </form>
   );
@@ -199,6 +204,7 @@ export function App() {
     retry: false,
     enabled: !offline && !isSettings,
   });
+  const loading = useLoader(jobs.isLoading);
   useEffect(() => {
     function update() {
       setOffline(!navigator.onLine);
@@ -307,7 +313,9 @@ export function App() {
             </div>
           </div>
           <div role="status">{offline ? "You’re offline." : message}</div>
-          {offline || jobs.isError ? (
+          {loading ? (
+            <p role="status">Loading jobs…</p>
+          ) : offline || jobs.isError ? (
             <div className="empty">
               <p>{offline ? "Reconnect to load your saved jobs." : "Could not load your jobs."}</p>
               <button
@@ -319,9 +327,7 @@ export function App() {
                 Retry
               </button>
             </div>
-          ) : jobs.isPending ? (
-            <p role="status">Loading jobs…</p>
-          ) : (
+          ) : jobs.isPending ? null : (
             <Tracker jobs={jobs.data} clearNotice={() => setMessage("")} />
           )}
         </main>

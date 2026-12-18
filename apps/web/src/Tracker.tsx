@@ -1,3 +1,4 @@
+import { useLoader } from "./useLoader";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -227,6 +228,11 @@ function Details({ item, versions, pending, failed, close, save }: DetailsProps)
   useLayoutEffect(() => {
     dialog.current?.showModal();
   }, []);
+  const saving = useLoader(pending);
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    if (saved && !saving) close();
+  }, [saved, saving, close]);
   function done() {
     dialog.current?.close();
     close();
@@ -261,7 +267,7 @@ function Details({ item, versions, pending, failed, close, save }: DetailsProps)
           }
           const parsed = trackingUpdate.safeParse(edits);
           setInvalid(!parsed.success);
-          if (parsed.success) save(parsed.data, done);
+          if (parsed.success) save(parsed.data, () => setSaved(true));
         }}
       >
         <div className="pair">
@@ -297,10 +303,10 @@ function Details({ item, versions, pending, failed, close, save }: DetailsProps)
           Notes
           <textarea name="notes" defaultValue={item.notes} rows={3} />
         </label>
-        {failed && failure}
+        {!saving && failed && failure}
         {invalid && <p role="alert">Check the date or shorten your resume label or notes.</p>}
-        <button className="primary" disabled={pending}>
-          {pending ? "Saving…" : "Save changes"}
+        <button className="primary" disabled={pending || saving}>
+          {saving ? "Saving…" : "Save changes"}
         </button>
       </form>
       <h3>Stage history</h3>
