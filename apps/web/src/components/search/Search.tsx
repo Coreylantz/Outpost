@@ -16,28 +16,27 @@ import {
   type Preferences,
   type Review,
 } from "@job-hunter/contracts";
-import { ChipInput } from "./ChipInput";
-import { EmployerMark } from "./Employer";
-import { PostingSummary } from "./PostingSummary";
 import {
   call,
   entries,
   exclusionsQuery,
-  jsonHeaders,
   lastSearched,
   matchesQuery,
   preferencesQuery,
   runsQuery,
   scheduleOptions,
   schedules,
-  useSavePreferences,
   time,
-} from "./discovery";
-import { profilePath, settingsPath, trackerPath } from "./routes";
-import { jobsKey } from "./Tracker";
-import { useLoader } from "./useLoader";
+} from "../../api/discovery";
+import { jobsKey } from "../../api/jobs";
+import { httpStatus, jsonHeaders } from "../../constants/http";
+import { useLoader } from "../../hooks/useLoader";
+import { useSavePreferences } from "../../hooks/useSavePreferences";
+import { profilePath, settingsPath, trackerPath } from "../../routes";
+import { ChipInput } from "../common/ChipInput";
+import { EmployerMark } from "../common/EmployerMark";
+import { PostingSummary } from "../common/PostingSummary";
 
-const status = { accepted: 202, conflict: 409, limited: 429 };
 const listFormat = new Intl.ListFormat("en", { type: "conjunction" });
 const availability: Record<Opportunity["availability"], string> = {
   open: "Verified open",
@@ -59,10 +58,10 @@ const decisionFields = ["review", "jobId", "availability", "url", "evidence", "c
 class SetupError extends Error {}
 async function searchNow() {
   const response = await fetch(runsPath, { method: "POST", headers: jsonHeaders, body: "{}" });
-  if (response.status === status.accepted)
+  if (response.status === httpStatus.accepted)
     return "A search is already running. New matches appear here when it finishes.";
-  if (response.status === status.conflict) throw new SetupError((await response.json()).error);
-  if (response.status === status.limited)
+  if (response.status === httpStatus.conflict) throw new SetupError((await response.json()).error);
+  if (response.status === httpStatus.tooManyRequests)
     throw Error("Too many searches. Wait a minute, then try again.");
   if (!response.ok) throw Error("The search failed. Try again later.");
   return "Search finished.";

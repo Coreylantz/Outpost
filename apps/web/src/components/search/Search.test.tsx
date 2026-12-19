@@ -9,7 +9,7 @@ import {
   preferencesPath,
   runsPath,
 } from "@job-hunter/contracts";
-import { match, profile, renderApp, searchRun } from "./testApp";
+import { match, profile, renderApp, searchRun } from "../../test/renderApp";
 
 afterEach(() => {
   cleanup();

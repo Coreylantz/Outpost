@@ -3,7 +3,7 @@ import { render } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { vi } from "vitest";
 import type { Opportunity, Preferences, Run } from "@job-hunter/contracts";
-import { App } from "./App";
+import { Shell } from "../components/shell/Shell";
 
 type Handler = Response | object | null | ((body: unknown) => Response | object | null);
 // Keys look like "GET /api/jobs". Unknown routes answer 404, like the real API.
@@ -22,7 +22,7 @@ export function renderApp(path: string, routes: Record<string, Handler>) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <App />
+      <Shell />
     </QueryClientProvider>,
   );
   return { user: userEvent.setup(), fetcher };

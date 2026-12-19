@@ -1,4 +1,11 @@
-import { overviewPath, pages, profilePath, searchPath, settingsPath, trackerPath } from "./routes";
+import {
+  overviewPath,
+  pages,
+  profilePath,
+  searchPath,
+  settingsPath,
+  trackerPath,
+} from "../../routes";
 
 export const navigationId = "navigation";
 const icons: Record<(typeof pages)[number]["path"], string> = {

@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import { stages, type Job, type Stage } from "@job-hunter/contracts";
-import "./board.css";
+import "../../styles/board.css";
 
 type BoardProps = {
   jobs: Job[];

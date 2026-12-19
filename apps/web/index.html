@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#20204c" />
     <meta name="color-scheme" content="light dark" />
     <script>
-      // Match App.tsx: a saved choice wins, otherwise follow the system.
+      // Match useTheme: a saved choice wins, otherwise follow the system.
       document.documentElement.dataset.theme =
         localStorage.theme ??
         (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");

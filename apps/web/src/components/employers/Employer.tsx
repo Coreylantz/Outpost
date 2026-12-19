@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   choices,
@@ -9,9 +9,10 @@ import {
   type EmployerView,
   type Sourced,
 } from "@job-hunter/contracts";
-import { useLoader } from "./useLoader";
+import { jsonHeaders } from "../../constants/http";
+import { useLoader } from "../../hooks/useLoader";
+import { EmployerMark } from "../common/EmployerMark";
 
-const jsonHeaders = { "Content-Type": "application/json" };
 const choiceLabels: Record<Choice, string> = {
   neutral: "No preference",
   preferred: "Preferred",
@@ -24,27 +25,6 @@ const reviewLabels: Record<string, string> = {
   saved: "Saved",
 };
 const retrieved = new Intl.DateTimeFormat("en-CA", { dateStyle: "medium" });
-const firstLetter = 0;
-
-// A cached logo when one exists, otherwise the employer's initial.
-export function EmployerMark({ id, name }: { id?: string | null; name: string }) {
-  const [failed, setFailed] = useState(false);
-  if (id && !failed)
-    return (
-      <img
-        className="initial"
-        src={employersPath + "/" + id + "/logo"}
-        alt=""
-        onError={() => setFailed(true)}
-      />
-    );
-  return (
-    <span className="initial" aria-hidden="true">
-      {name.charAt(firstLetter).toUpperCase()}
-    </span>
-  );
-}
-
 function effectText({ preference, cause }: EmployerView["effective"]) {
   if (preference === "neutral") return "No preference";
   if (cause)

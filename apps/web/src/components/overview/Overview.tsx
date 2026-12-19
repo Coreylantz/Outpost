@@ -9,10 +9,10 @@ import {
   schedules,
   time,
   undecided,
-} from "./discovery";
-import { profilePath, searchPath, trackerPath } from "./routes";
-import { jobsQuery } from "./Tracker";
-import { useLoader } from "./useLoader";
+} from "../../api/discovery";
+import { jobsQuery } from "../../api/jobs";
+import { useLoader } from "../../hooks/useLoader";
+import { profilePath, searchPath, trackerPath } from "../../routes";
 
 function Card({
   title,

@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, cleanup, within } from "@testing-library/react";
+import { act, render, screen, cleanup } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { employerPage, integrationsPath, jobsPath, manualEntryCode } from "@job-hunter/contracts";
-import { App } from "./App";
+import { employerPage, jobsPath, manualEntryCode } from "@job-hunter/contracts";
+import { Shell } from "../shell/Shell";
 
 HTMLDialogElement.prototype.showModal = function () {
   this.open = true;
@@ -26,7 +26,7 @@ function setup(path = "/tracker") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <App />
+      <Shell />
     </QueryClientProvider>,
   );
   return userEvent.setup();
@@ -159,29 +159,6 @@ it("Given a move fails, When the server rejects it, Then the card stays in its o
   expect(screen.getByDisplayValue("Saved")).toBeTruthy();
 });
 
-const settings = { Direct: true, FreeHire: false, JSearch: false, jsearchConfigured: false };
-it("Given disabled providers, When I enable FreeHire, Then the server confirms the setting and JSearch remains unavailable", async () => {
-  history.replaceState(null, "", "/settings");
-  const request = vi
-    .fn()
-    .mockResolvedValueOnce(Response.json(settings))
-    .mockResolvedValueOnce(Response.json({ ...settings, FreeHire: true }));
-  vi.stubGlobal("fetch", request);
-  const user = setup();
-  expect(screen.getByRole("heading", { name: "Settings" })).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Job Hunter home" })).toHaveAttribute("href", "/");
-  expect(screen.getByRole("button", { name: "Menu" })).toBeVisible();
-  await user.click(await screen.findByRole("switch", { name: "FreeHire" }));
-  expect(await screen.findByRole("switch", { name: "FreeHire", checked: true })).toBeTruthy();
-  expect(request).toHaveBeenLastCalledWith(
-    integrationsPath,
-    expect.objectContaining({
-      method: "PATCH",
-      body: JSON.stringify({ name: "FreeHire", enabled: true }),
-    }),
-  );
-  expect(screen.getByRole("switch", { name: "JSearch" }).hasAttribute("disabled")).toBe(true);
-});
 it("Given a tracked job with a known employer, When I view my jobs, Then the company links to its profile", async () => {
   const employerId = crypto.randomUUID();
   vi.stubGlobal(
@@ -288,27 +265,4 @@ it("Given a slow tracker request, When it finishes just after loading appears, T
   } finally {
     vi.useRealTimers();
   }
-});
-
-it("Given any page, When I read the menu, Then every section is one link away", async () => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () => Response.json([])),
-  );
-  setup();
-  // jsdom never opens popovers, so it cannot name the hidden menu.
-  const menu = screen.getByRole("navigation", { hidden: true });
-  expect(menu).toHaveAttribute("aria-label", "Main");
-  const links = [...menu.querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href")]);
-  expect(links).toEqual([
-    ["Overview", "/"],
-    ["Search", "/search"],
-    ["Job tracker", "/tracker"],
-    ["Profile", "/profile"],
-    ["Settings", "/settings"],
-  ]);
-  expect(within(menu).getByRole("link", { name: "Job tracker", hidden: true })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
 });

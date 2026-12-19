@@ -1,5 +1,3 @@
-import { PostingSummary } from "./PostingSummary";
-import { useLoader } from "./useLoader";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -12,44 +10,25 @@ import {
   type Job,
   type TrackingUpdate,
 } from "@job-hunter/contracts";
+import { jobsKey } from "../../api/jobs";
+import { jsonHeaders } from "../../constants/http";
+import { useLoader } from "../../hooks/useLoader";
+import { EmployerMark } from "../common/EmployerMark";
+import { PostingSummary } from "../common/PostingSummary";
 import { Board } from "./Board";
-import { EmployerMark } from "./Employer";
+import { useToday } from "./useToday";
 
-// Swedish short dates match the date input’s YYYY-MM-DD in local time, including near UTC midnight.
-const day = new Intl.DateTimeFormat("sv-SE");
 const shortDate = new Intl.DateTimeFormat(undefined, {
   month: "short",
   day: "numeric",
   year: "numeric",
 });
 
-function useToday() {
-  const [today, setToday] = useState(() => day.format());
-  useEffect(() => {
-    const now = new Date();
-    const nextDay = 1;
-    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + nextDay);
-    const timer = setTimeout(() => setToday(day.format()), midnight.getTime() - now.getTime());
-    return () => clearTimeout(timer);
-  }, [today]);
-  return today;
-}
-
-export const jobsKey = [jobsPath];
-export const jobsQuery = {
-  queryKey: jobsKey,
-  queryFn: async ({ signal }: { signal: AbortSignal }) => {
-    const response = await fetch(jobsPath, { signal });
-    if (!response.ok) throw Error("Could not load your jobs.");
-    return job.array().parse(await response.json());
-  },
-};
-
 type Edit = { item: Job; changes: TrackingUpdate; undo?: boolean };
 async function update({ item, changes }: Edit) {
   const response = await fetch(jobsPath + "/" + item.id, {
     method: "PATCH",
-    headers: { "Content-Type": "application/json" },
+    headers: jsonHeaders,
     body: JSON.stringify(changes),
   });
   if (!response.ok) throw Error("Update failed");

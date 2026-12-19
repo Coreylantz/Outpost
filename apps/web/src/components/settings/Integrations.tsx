@@ -1,4 +1,5 @@
-import { useLoader } from "./useLoader";
+import { jsonHeaders } from "../../constants/http";
+import { useLoader } from "../../hooks/useLoader";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   integrations,
@@ -8,7 +9,6 @@ import {
 } from "@job-hunter/contracts";
 
 const key = [integrationsPath];
-const jsonHeaders = { "Content-Type": "application/json" };
 async function settings(init?: RequestInit) {
   const response = await fetch(integrationsPath, init);
   if (!response.ok) throw Error("Settings unavailable.");

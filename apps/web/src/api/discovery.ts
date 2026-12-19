@@ -1,4 +1,3 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   afternoonSearchHour,
   exclusions,
@@ -14,8 +13,8 @@ import {
   type Preferences,
   type Run,
 } from "@job-hunter/contracts";
+import { jsonHeaders } from "../constants/http";
 
-export const jsonHeaders = { "Content-Type": "application/json" };
 export async function call<T>(
   path: string,
   schema: { parse: (data: unknown) => T },
@@ -73,14 +72,4 @@ export function entries(form: FormData, name: string) {
       values.findIndex((other) => other.toLocaleLowerCase() === value.toLocaleLowerCase()) ===
         index,
   );
-}
-
-// Profile and Search both save the one preferences record.
-export function useSavePreferences() {
-  const cache = useQueryClient();
-  return useMutation({
-    networkMode: "always",
-    mutationFn: (value: Preferences) => call(preferencesPath, preferences, "PUT", value),
-    onSuccess: (saved) => cache.setQueryData(preferencesQuery.queryKey, saved),
-  });
 }

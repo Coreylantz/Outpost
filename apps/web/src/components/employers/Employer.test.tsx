@@ -10,7 +10,7 @@ import {
   industriesPath,
   type EmployerView,
 } from "@job-hunter/contracts";
-import { App } from "./App";
+import { Shell } from "../shell/Shell";
 
 const source = "https://freehire.me/api/v1/companies/northwind?limit=1";
 const retrievedAt = "2026-12-18T12:00:00.000Z";
@@ -50,7 +50,7 @@ function open(fetcher: typeof fetch) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <App />
+      <Shell />
     </QueryClientProvider>,
   );
   return userEvent.setup();
