@@ -1,4 +1,6 @@
 import {
+  afternoonSearchHour as afternoonHour,
+  morningSearchHour as morningHour,
   preferences,
   type providers,
   type RunCounts,
@@ -77,8 +79,6 @@ const toronto = new Intl.DateTimeFormat("en-CA", {
   hour: "2-digit",
   hourCycle: "h23",
 });
-const morningHour = 8,
-  afternoonHour = 16;
 export function dueSlot(now: Date, schedule: Preferences["schedule"]) {
   if (schedule === "paused") return;
   const { year, month, day, hour } = Object.fromEntries(

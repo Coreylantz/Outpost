@@ -1,5 +1,5 @@
 import { AxeBuilder } from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { connect, eq, jobs } from "../../packages/database/index";
 import { jobsPath } from "../../packages/contracts/index";
 import { randomUUID } from "node:crypto";
@@ -13,6 +13,11 @@ async function removeJob(url: string) {
 }
 
 const narrowScreen = { width: 320, height: 720 };
+const wide = { width: 1280, height: 800 };
+// Layout positions may land on subpixels, so compare them to the nearest pixel.
+const wholePixels = 0;
+const leftEdge = 0;
+const noSidewaysScroll = 0;
 
 test("Given a blocked import, When I save manually and reopen it, Then equivalent links keep a single posting", async ({
   page,
@@ -27,7 +32,7 @@ test("Given a blocked import, When I save manually and reopen it, Then equivalen
   const link = dialog.getByRole("textbox", { name: "Job URL" });
   const save = dialog.getByRole("button", { name: "Save job" });
   try {
-    await page.goto("/");
+    await page.goto("/tracker");
     await add.press("Enter");
     await expect(link).toBeFocused();
     await link.fill(url);
@@ -63,7 +68,7 @@ test("Given a narrow screen, When I open the save dialog, Then it reflows and pa
   page,
 }) => {
   await page.setViewportSize(narrowScreen);
-  await page.goto("/");
+  await page.goto("/tracker");
   const axe = new AxeBuilder({ page });
   await expect(page.getByRole("heading", { name: "Job tracker" })).toBeVisible();
   expect((await axe.analyze()).violations).toEqual([]);
@@ -80,7 +85,7 @@ test("Given an installed shell, When I reload offline, Then I can retry without 
   page,
   context,
 }) => {
-  await page.goto("/");
+  await page.goto("/tracker");
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
@@ -144,7 +149,7 @@ const tracking = test.extend<{ title: string }>({
 tracking(
   "Given a job, When I record an application, Then its follow-up opens the saved notes and history after reload",
   async ({ page, title }) => {
-    await page.goto("/");
+    await page.goto("/tracker");
     await page.getByRole("button", { name: title, exact: true }).click();
     const dialog = page.getByRole("dialog");
     const resume = "Design systems v2";
@@ -174,7 +179,7 @@ tracking(
 tracking(
   "Given a selected job, When I move and undo by keyboard, Then both views retain the filter and selection",
   async ({ page, title }) => {
-    await page.goto("/");
+    await page.goto("/tracker");
     const search = page.getByLabel("Search jobs");
     const button = page.getByRole("button", { name: title, exact: true });
     await search.fill(title);
@@ -205,7 +210,7 @@ tracking(
 tracking(
   "Given a card, When I drag it to Applied and fit the board, Then it stays in its new lane after reset",
   async ({ page, title }) => {
-    await page.goto("/");
+    await page.goto("/tracker");
     await page.getByRole("button", { name: "Board", exact: true }).click();
     const board = page.getByRole("region", { name: "Application board" });
     const applied = board.getByRole("region", { name: "Applied", exact: true });
@@ -223,6 +228,97 @@ tracking(
   },
 );
 
+test("Given a wide screen, When I open a page, Then a full-height sidebar lists every section without a menu button", async ({
+  page,
+}) => {
+  await page.setViewportSize(wide);
+  await page.goto("/search");
+  const sidebar = page.getByRole("navigation", { name: "Main" });
+  await expect(sidebar).toBeVisible();
+  await expect(page.getByRole("button", { name: "Menu" })).toBeHidden();
+  await expect(sidebar.getByRole("link", { name: "Search" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  const nav = (await sidebar.boundingBox())!;
+  const header = (await page.getByRole("banner").boundingBox())!;
+  const main = (await page.getByRole("main").boundingBox())!;
+  expect(nav.x).toBe(leftEdge);
+  expect(nav.y).toBeCloseTo(header.y + header.height, wholePixels);
+  expect(nav.y + nav.height).toBeCloseTo(wide.height, wholePixels);
+  expect(nav.x + nav.width).toBeLessThanOrEqual(main.x);
+  await page.mouse.wheel(noSidewaysScroll, wide.height);
+  await expect.poll(async () => (await sidebar.boundingBox())!.y).toBeCloseTo(nav.y, wholePixels);
+  await sidebar.getByRole("link", { name: "Profile" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Profile" })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("Given a wider browser, When text renders, Then it grows from its base size while spacing stays put", async ({
+  page,
+}) => {
+  const baseText = 16;
+  const ratio = 1.618;
+  const widest = { width: 1920, height: 1080 };
+  async function measure(size: { width: number; height: number }) {
+    await page.setViewportSize(size);
+    await page.goto("/");
+    return page.evaluate(() => {
+      const px = (element: Element, property: string) =>
+        parseFloat(getComputedStyle(element).getPropertyValue(property));
+      return {
+        body: px(document.body, "font-size"),
+        heading: px(document.querySelector("h1")!, "font-size"),
+        space: px(document.querySelector("main")!, "padding-inline-start"),
+      };
+    });
+  }
+  const phone = await measure(narrowScreen);
+  const desk = await measure(wide);
+  const large = await measure(widest);
+  expect(phone.body).toBe(baseText);
+  expect(desk.body).toBe(baseText);
+  expect(large.body).toBeGreaterThan(baseText);
+  expect(large.heading / large.body).toBeCloseTo(ratio * ratio, wholePixels);
+  expect(large.space).toBe(desk.space);
+});
+
+test("Given a phone, When I open the menu, Then the sections appear below the menu button", async ({
+  page,
+}) => {
+  await page.setViewportSize(narrowScreen);
+  await page.goto("/");
+  const sidebar = page.getByRole("navigation", { name: "Main" });
+  await expect(sidebar).toBeHidden();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(sidebar.getByRole("link", { name: "Job tracker" })).toBeVisible();
+});
+
+// Block the app bundle so only what the page paints before React starts is checked.
+const darkBackground = "rgb(21, 21, 50)";
+for (const { given, setup } of [
+  {
+    given: "a saved dark theme",
+    setup: (page: Page) => page.addInitScript(() => localStorage.setItem("theme", "dark")),
+  },
+  {
+    given: "a dark system theme",
+    setup: (page: Page) => page.emulateMedia({ colorScheme: "dark" }),
+  },
+]) {
+  test(`Given ${given}, When a page loads before its script, Then the background is already dark`, async ({
+    page,
+  }) => {
+    await setup(page);
+    await page.route("**/assets/*.js", (route) => route.abort());
+    await page.goto("/search");
+    const background = await page.evaluate(
+      () => getComputedStyle(document.documentElement).backgroundColor,
+    );
+    expect(background).toBe(darkBackground);
+  });
+}
+
 test("Given no theme preference, When the system changes, Then the app follows it until I choose a theme", async ({
   page,
 }) => {
@@ -237,15 +333,28 @@ test("Given no theme preference, When the system changes, Then the app follows i
   await expect(mode).toHaveAttribute("aria-pressed", "true");
 });
 
-for (const path of ["/", "/settings"]) {
-  test(`Given ${path}, When I activate the first keyboard link, Then focus skips to main content`, async ({
+for (const path of ["/", "/search", "/tracker", "/profile", "/settings"]) {
+  test(`Given ${path}, When I activate the first keyboard link, Then a visible link skips focus to accessible main content`, async ({
     page,
   }) => {
     await page.goto(path);
     await page.getByRole("main").waitFor();
+    await expect(page.getByRole("status").filter({ hasText: "Loading" })).toBeHidden();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.keyboard.press("Tab");
     const skip = page.getByRole("link", { name: "Skip to main content" });
     await expect(skip).toBeFocused();
+    // Visible is not enough: nothing, such as the sticky top bar, may cover the link.
+    const onTop = () =>
+      skip.evaluate((link) => {
+        const box = link.getBoundingClientRect();
+        const middle = 2;
+        return (
+          document.elementFromPoint(box.x + box.width / middle, box.y + box.height / middle) ===
+          link
+        );
+      });
+    await expect.poll(onTop).toBe(true);
     await page.keyboard.press("Enter");
     await expect(page.getByRole("main")).toBeFocused();
   });

@@ -385,6 +385,20 @@ describe.runIf(databaseUrl)("saved discovery", () => {
     expect((await restarted.get(runs)).body).toHaveLength(twoRuns);
   });
 
+  it("returns a dismissed match to new matches when the dismissal is undone", async () => {
+    await setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ data: [offer] })),
+    );
+    await api.post(runs).expect(ok);
+    const [row] = (await api.get(opportunities)).body;
+    const path = opportunities + "/" + row.id;
+    await api.patch(path).send({ review: "dismissed" }).expect(ok);
+    await api.patch(path).send({ review: "unread" }).expect(ok);
+    expect((await api.get(opportunities)).body).toMatchObject([{ id: row.id, review: "unread" }]);
+  });
+
   it("imports paste without a URL once and keeps one tracker record", async () => {
     const text = "Engineer\nStudio\nDevelop tools";
     const one = await api.post(imports).send({ text }).expect(ok);

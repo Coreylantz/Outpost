@@ -35,6 +35,16 @@ function useToday() {
   return today;
 }
 
+export const jobsKey = [jobsPath];
+export const jobsQuery = {
+  queryKey: jobsKey,
+  queryFn: async ({ signal }: { signal: AbortSignal }) => {
+    const response = await fetch(jobsPath, { signal });
+    if (!response.ok) throw Error("Could not load your jobs.");
+    return job.array().parse(await response.json());
+  },
+};
+
 type Edit = { item: Job; changes: TrackingUpdate; undo?: boolean };
 async function update({ item, changes }: Edit) {
   const response = await fetch(jobsPath + "/" + item.id, {
@@ -68,8 +78,8 @@ export function Tracker({ jobs, clearNotice }: { jobs: Job[]; clearNotice: () =>
     mutationFn: update,
     networkMode: "always",
     onSuccess: async (saved, edit) => {
-      await cache.cancelQueries({ queryKey: [jobsPath] });
-      cache.setQueryData<Job[]>([jobsPath], (old) =>
+      await cache.cancelQueries({ queryKey: jobsKey });
+      cache.setQueryData<Job[]>(jobsKey, (old) =>
         old?.map((item) => (item.id === saved.id ? saved : item)),
       );
       const moved = edit.item.stage !== saved.stage;

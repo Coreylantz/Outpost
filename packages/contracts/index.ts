@@ -161,7 +161,7 @@ export const preferencesPath = discoveryBase + "/preferences";
 export const runsPath = discoveryBase + "/runs";
 export const importsPath = discoveryBase + "/imports";
 // Limit each preference list to a short personal shortlist to bound query and matching costs.
-const maxCriteria = 20;
+export const maxCriteria = 20;
 const criteria = z.array(label).max(maxCriteria);
 const criteriaFields = z.strictObject({
   roles: criteria,
@@ -184,7 +184,13 @@ export const preferences = z.strictObject({
   schedule: z.enum(["paused", "daily", "twice"]).default("paused"),
 });
 export type Preferences = z.infer<typeof preferences>;
-export const reviewUpdate = z.strictObject({ review: z.enum(["reviewed", "dismissed", "saved"]) });
+// Automatic searches run at these hours, Toronto time.
+export const morningSearchHour = 8;
+export const afternoonSearchHour = 16;
+export const reviewStates = ["unread", "reviewed", "dismissed", "saved"] as const;
+// "unread" means undecided, so undoing a decision returns the role to new matches.
+export const reviewUpdate = z.strictObject({ review: z.enum(reviewStates) });
+export type Review = (typeof reviewStates)[number];
 export const manualImport = z.union([
   link,
   posting.omit({ source: true }).partial({ url: true }),
@@ -287,3 +293,38 @@ export function hiringPlatform(url: string) {
     )
   );
 }
+
+const instant = z.iso.datetime({ offset: true });
+export const criterion = criteriaFields.keyof();
+export type Criterion = z.infer<typeof criterion>;
+// Unknown keys are stripped so additive API changes never break the interface.
+export const opportunity = z.object({
+  ...posting.omit({ url: true }).shape,
+  id: postingId,
+  url: guarded.nullable(),
+  review: z.enum(reviewStates),
+  availability: z.enum(["unknown", "open", "closed"]),
+  evidence: z.string().nullable(),
+  checkedAt: instant.nullable(),
+  jobId: postingId.nullable(),
+  employerId: postingId.nullable(),
+  employerPreference: choice,
+  sources: z.array(z.string()),
+  firstSeen: instant,
+  qualifiedAt: instant.nullable(),
+  matchedKeywords: z.array(z.string()),
+  matchedPreferences: z.array(criterion),
+});
+export type Opportunity = z.infer<typeof opportunity>;
+export const run = z.object({
+  id: postingId,
+  trigger: z.enum(["scheduled", "manual"]),
+  finishedAt: instant,
+  status: z.enum(["completed", "failed"]),
+  counts: z.record(
+    z.enum(["fetched", "new", "known", "excluded", "unresolved", "closed"]),
+    z.number(),
+  ),
+});
+export type Run = z.infer<typeof run>;
+export const exclusions = z.array(z.string());

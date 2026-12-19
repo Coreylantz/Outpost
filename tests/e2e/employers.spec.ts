@@ -23,7 +23,7 @@ test("Given a tracked employer, When I exclude it with the keyboard and reload, 
   const db = connect(process.env.TEST_DATABASE_URL);
   try {
     expect(saved.employerId).toBeTruthy();
-    await page.goto("/");
+    await page.goto("/tracker");
     await page.getByRole("link", { name: company }).first().click();
     await expect(page.getByRole("heading", { level: 1, name: company })).toBeVisible();
     await expect(page.getByText("Frontend Engineer")).toBeVisible();

@@ -14,7 +14,7 @@ The app has no authentication. Keep it on loopback. The offline shell lets you r
 
 Enable FreeHire in **Settings → Integrations**. Only free Canadian discovery is available. Direct controls public imports and employer checks. JSearch is disabled even if a key exists.
 
-The [discovery backend](docs/discovery.md) works without the browser. Keep PostgreSQL and `pnpm dev:api` running. The current Discover screen still asks for text but the server always runs the saved search. Preferences, review decisions and imports without a URL are available through the API.
+The app opens on an **Overview** of new matches, applications and the last search. Set the roles, locations, pay and excluded companies you want on **Profile**. **Search** lists new matches, runs the saved search early and holds keywords and the schedule. The [discovery backend](docs/discovery.md) also works without the browser. Keep PostgreSQL and `pnpm dev:api` running.
 
 ### Local API
 
@@ -37,7 +37,7 @@ Preferred keywords raise a match’s rank. Use `requiredKeywords` or `excludedKe
 - [Run history](http://127.0.0.1:3001/api/discovery/runs) shows the last 50 attempts. POST an empty request to the same address to run early. Each run reads up to three pages of 20.
 - [Unread opportunities](http://127.0.0.1:3001/api/opportunities) remain available across runs. [All records](http://127.0.0.1:3001/api/opportunities?all=true) include tracked, dismissed and filtered roles.
 - Send JSON to `POST /api/discovery/imports` with `url` or `text` or both. Put title, company and description on separate lines. Blocked sites may require pasted text.
-- Send `{"review":"reviewed"}`, `{"review":"dismissed"}` or `{"review":"saved"}` to `PATCH /api/opportunities/:id`. Saving creates one tracker entry.
+- Send `{"review":"reviewed"}`, `{"review":"dismissed"}` or `{"review":"saved"}` to `PATCH /api/opportunities/:id`. Saving creates one tracker entry. `{"review":"unread"}` undoes any other decision.
 - Send `{}` to `POST /api/opportunities/:id/verify`. Only verified roles have a local link that rechecks the destination before opening it.
 
 [Company exclusions](docs/features/JH-18-company-exclusions.md) apply to discovery. Existing records and deliberate imports remain available.

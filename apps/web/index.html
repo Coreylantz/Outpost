@@ -6,6 +6,13 @@
     <link rel="icon" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <meta name="theme-color" content="#20204c" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Match App.tsx: a saved choice wins, otherwise follow the system.
+      document.documentElement.dataset.theme =
+        localStorage.theme ??
+        (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    </script>
     <title>Job tracker · Job Hunter</title>
   </head>
   <body>

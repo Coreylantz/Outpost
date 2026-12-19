@@ -1,6 +1,6 @@
 import type { Posting } from "@job-hunter/contracts";
 
-export function PostingSummary({ item }: { item: Posting }) {
+export function PostingSummary({ item }: { item: Pick<Posting, "description" | "facts"> }) {
   const facts = item.facts;
   return (
     <section className="posting">

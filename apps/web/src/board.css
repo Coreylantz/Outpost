@@ -2,29 +2,29 @@
 .board-tools > div {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-2xs);
 }
 .board-tools {
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 0.65rem;
-  margin-block: 1rem 0.75rem;
+  gap: var(--space-s);
+  margin-block: var(--space-m) var(--space-s);
 }
 .board-tools button {
   min-width: 2.25rem;
   min-height: 2.25rem;
-  font-size: 0.9rem;
-  padding: 0.25rem 0.625rem;
+  font-size: var(--text-m);
+  padding: var(--space-2xs) var(--space-s);
   border-color: var(--muted);
 }
 .board-tools > div:first-child button {
-  font-size: 1.125rem;
+  font-size: var(--text-m);
   padding: 0;
 }
 .board-tools output {
   min-width: 5ch;
   text-align: center;
-  font-size: 0.875rem;
+  font-size: var(--text-m);
   font-variant-numeric: tabular-nums;
 }
 .board-viewport {
@@ -46,12 +46,12 @@
   grid-auto-flow: column;
   grid-auto-columns: clamp(15rem, 100cqi - 2rem, 18rem);
   width: max-content;
-  padding: 1rem;
-  gap: 1rem;
+  padding: var(--space-m);
+  gap: var(--space-m);
 }
 .board-lanes section {
   background: color-mix(in srgb, var(--surface) 55%, transparent);
-  padding: 0.65rem;
+  padding: var(--space-s);
   border-radius: 1rem;
   border: 1px solid var(--line);
   min-height: 16rem;
@@ -60,22 +60,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.25rem;
-  font:
-    600 1rem/1.5 system-ui,
-    sans-serif;
+  padding: var(--space-2xs);
+  font: 600 var(--text-m) / var(--leading) var(--font);
   letter-spacing: normal;
   user-select: none;
 }
 .board-lanes h2 span {
-  font-size: 0.875rem;
+  font-size: var(--text-m);
   color: var(--contrast);
   background: var(--accent);
-  padding: 0.05rem 0.55rem;
+  padding: var(--space-3xs) var(--space-s);
   border-radius: 2rem;
 }
 .board-lanes [draggable] {
-  margin-top: 0.625rem;
+  margin-top: var(--space-s);
   cursor: grab;
 }
 .board-lanes [data-target="true"] {

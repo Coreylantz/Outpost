@@ -1,16 +1,10 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, cleanup } from "@testing-library/react";
+import { act, render, screen, cleanup, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import {
-  employerPage,
-  integrationsPath,
-  discoveryPath,
-  jobsPath,
-  manualEntryCode,
-} from "@job-hunter/contracts";
+import { employerPage, integrationsPath, jobsPath, manualEntryCode } from "@job-hunter/contracts";
 import { App } from "./App";
 
 HTMLDialogElement.prototype.showModal = function () {
@@ -19,7 +13,6 @@ HTMLDialogElement.prototype.showModal = function () {
 HTMLDialogElement.prototype.close = function () {
   this.open = false;
 };
-const employerId = crypto.randomUUID();
 const posting = {
   id: crypto.randomUUID(),
   title: "Developer",
@@ -28,7 +21,8 @@ const posting = {
   url: "https://example.org/job",
   createdAt: new Date().toISOString(),
 };
-function setup() {
+function setup(path = "/tracker") {
+  if (location.pathname === "/") history.replaceState(null, "", path);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
@@ -188,45 +182,6 @@ it("Given disabled providers, When I enable FreeHire, Then the server confirms t
   );
   expect(screen.getByRole("switch", { name: "JSearch" }).hasAttribute("disabled")).toBe(true);
 });
-it("Given an enabled provider, When I preview a match, Then it is only stored after I choose Save job", async () => {
-  const result = {
-    title: posting.title,
-    description: posting.description,
-    url: posting.url,
-    company: posting.company,
-    source: "FreeHire",
-    employerId,
-  };
-  const request = vi
-    .fn()
-    .mockResolvedValueOnce(Response.json([]))
-    .mockResolvedValueOnce(Response.json([result]))
-    .mockResolvedValueOnce(Response.json({ ...posting, source: result.source }, { status: 201 }));
-  vi.stubGlobal("fetch", request);
-  const user = setup();
-  await user.click(screen.getByRole("button", { name: "Discover" }));
-  const keywords = await screen.findByRole("textbox", { name: "Keywords" });
-  expect(keywords).toHaveAccessibleDescription(/Senior frontend engineer in Toronto/);
-  expect(screen.queryByRole("combobox")).toBeNull();
-  await user.type(keywords, "frontend");
-  await user.click(screen.getByRole("button", { name: "Search" }));
-  await user.click(await screen.findByText(posting.title));
-  expect(request).toHaveBeenLastCalledWith(
-    discoveryPath,
-    expect.objectContaining({
-      method: "POST",
-      body: JSON.stringify({ query: "frontend" }),
-    }),
-  );
-  expect(screen.getByRole("link", { name: "About Acme" })).toHaveAttribute(
-    "href",
-    employerPage + employerId,
-  );
-  await user.click(screen.getByRole("button", { name: "Save job" }));
-  expect(await screen.findByRole("button", { name: posting.title })).toBeTruthy();
-  const [, saved] = request.mock.lastCall ?? [];
-  expect(JSON.parse(saved.body).employerId).toBeUndefined();
-});
 it("Given a tracked job with a known employer, When I view my jobs, Then the company links to its profile", async () => {
   const employerId = crypto.randomUUID();
   vi.stubGlobal(
@@ -289,22 +244,6 @@ it("Given a partially typed manual entry, When I cancel pasting, Then the draft 
   expect(screen.getByDisplayValue(posting.title)).toBeTruthy();
 });
 
-it("Given no search integrations, When I search, Then I can go directly to settings", async () => {
-  vi.stubGlobal(
-    "fetch",
-    vi
-      .fn()
-      .mockResolvedValueOnce(Response.json([]))
-      .mockResolvedValueOnce(new Response(null, { status: 403 })),
-  );
-  const user = setup();
-  await user.click(screen.getByRole("button", { name: "Discover" }));
-  await user.type(screen.getByLabelText("Keywords"), "frontend");
-  await user.click(screen.getByRole("button", { name: "Search" }));
-  const notice = await screen.findByText(/Enable a search integration/);
-  expect(notice.querySelector("a")?.getAttribute("href")).toBe("/settings");
-});
-
 const delayMs = 300;
 const minimumMs = 400;
 const tickMs = 1;
@@ -351,31 +290,25 @@ it("Given a slow tracker request, When it finishes just after loading appears, T
   }
 });
 
-it("Given a provider redirect, When I expand the result, Then View posting and Save job use the employer URL", async () => {
-  const result = {
-    title: posting.title,
-    company: posting.company,
-    description: posting.description,
-    url: "https://freehire.me/go/job",
-    source: "FreeHire",
-  };
-  const request = vi
-    .fn()
-    .mockResolvedValueOnce(Response.json([]))
-    .mockResolvedValueOnce(Response.json([result]))
-    .mockResolvedValueOnce(Response.json({ url: posting.url }))
-    .mockResolvedValueOnce(Response.json(posting));
-  vi.stubGlobal("fetch", request);
-  const user = setup();
-  await user.click(screen.getByRole("button", { name: "Discover" }));
-  await user.type(screen.getByLabelText("Keywords"), "developer");
-  await user.click(screen.getByRole("button", { name: "Search" }));
-  await user.click(await screen.findByText(posting.title));
-  expect(await screen.findByRole("link", { name: /View posting/ })).toHaveAttribute(
-    "href",
-    posting.url,
+it("Given any page, When I read the menu, Then every section is one link away", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json([])),
   );
-  await user.click(screen.getByRole("button", { name: "Save job" }));
-  const [, options] = request.mock.lastCall!;
-  expect(JSON.parse(options.body)).toEqual({ ...result, url: posting.url });
+  setup();
+  // jsdom never opens popovers, so it cannot name the hidden menu.
+  const menu = screen.getByRole("navigation", { hidden: true });
+  expect(menu).toHaveAttribute("aria-label", "Main");
+  const links = [...menu.querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href")]);
+  expect(links).toEqual([
+    ["Overview", "/"],
+    ["Search", "/search"],
+    ["Job tracker", "/tracker"],
+    ["Profile", "/profile"],
+    ["Settings", "/settings"],
+  ]);
+  expect(within(menu).getByRole("link", { name: "Job tracker", hidden: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 });

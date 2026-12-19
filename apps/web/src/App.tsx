@@ -1,7 +1,12 @@
 import { useLoader } from "./useLoader";
-import { Integrations, Search, settingsPath } from "./Integrations";
-import { Tracker } from "./Tracker";
+import { Integrations } from "./Integrations";
+import { jobsKey, jobsQuery, Tracker } from "./Tracker";
 import { EmployerPage } from "./Employer";
+import { Overview } from "./Overview";
+import { Search } from "./Search";
+import { Profile } from "./Profile";
+import { Navigation, navigationId } from "./Navigation";
+import { pages, profilePath, searchPath, settingsPath, trackerPath } from "./routes";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -15,15 +20,8 @@ import {
 } from "@job-hunter/contracts";
 
 const systemTheme = window.matchMedia?.("(prefers-color-scheme: dark)");
-const jobsKey = [jobsPath];
 const created = 201;
 const manualStatus = 422;
-
-async function loadJobs({ signal }: { signal: AbortSignal }) {
-  const response = await fetch(jobsPath, { signal });
-  if (!response.ok) throw Error("Could not load your jobs.");
-  return job.array().parse(await response.json());
-}
 
 async function saveJob(input: JobInput) {
   const response = await fetch(jobsPath, {
@@ -37,8 +35,7 @@ async function saveJob(input: JobInput) {
   return { saved: job.parse(data), isNew: response.status === created };
 }
 
-type Panel = "Discover" | "Add job";
-function JobPanel({ panel, onSave }: { panel: Panel; onSave: (message: string) => void }) {
+function JobPanel({ onSave }: { onSave: (message: string) => void }) {
   const cache = useQueryClient();
   const [manual, setManual] = useState(false);
   const [pasting, setPasting] = useState(false);
@@ -76,13 +73,6 @@ function JobPanel({ panel, onSave }: { panel: Panel; onSave: (message: string) =
     if (save.data && !saving) onSave(save.data.isNew ? "Job saved." : "Job already saved.");
   }, [save.data, saving, onSave]);
   const submit = save.mutate;
-  if (panel !== "Add job")
-    return (
-      <>
-        {saving && <p role="status">Saving…</p>}
-        <Search save={submit} saving={busy} failed={!saving && save.isError} />
-      </>
-    );
   return (
     <form
       onSubmit={(event) => {
@@ -184,32 +174,23 @@ function JobPanel({ panel, onSave }: { panel: Panel; onSave: (message: string) =
 }
 
 export function App() {
-  const isSettings = location.pathname === settingsPath;
   const employerId = location.pathname.startsWith(employerPage)
     ? location.pathname.slice(employerPage.length)
     : undefined;
+  const page = pages.find(({ path }) => path === location.pathname);
+  const isTracker = page?.path === trackerPath;
   useEffect(() => {
-    if (!employerId)
-      document.title = isSettings ? "Settings · Job Hunter" : "Job tracker · Job Hunter";
-  }, [isSettings, employerId]);
+    if (!employerId) document.title = (page?.title ?? "Page not found") + " · Job Hunter";
+  }, [page, employerId]);
   const dialog = useRef<HTMLDialogElement>(null);
-  const [panel, setPanel] = useState<Panel>();
+  const [adding, setAdding] = useState(false);
   function close() {
     dialog.current?.close();
-    setPanel(undefined);
-  }
-  function launch(name: Panel) {
-    setMessage("");
-    setPanel(name);
+    setAdding(false);
   }
   const [message, setMessage] = useState("");
   const [offline, setOffline] = useState(!navigator.onLine);
-  const jobs = useQuery({
-    queryKey: jobsKey,
-    queryFn: loadJobs,
-    retry: false,
-    enabled: !offline && !isSettings && !employerId,
-  });
+  const jobs = useQuery({ ...jobsQuery, retry: false, enabled: !offline && isTracker });
   const loading = useLoader(jobs.isLoading);
   useEffect(() => {
     function update() {
@@ -224,11 +205,11 @@ export function App() {
     };
   }, []);
   useLayoutEffect(() => {
-    if (panel) {
+    if (adding) {
       if (!dialog.current?.open) dialog.current?.showModal();
       dialog.current?.querySelector("input")?.focus();
     }
-  }, [panel]);
+  }, [adding]);
   const [dark, setDark] = useState(() =>
     localStorage.theme ? localStorage.theme === "dark" : Boolean(systemTheme?.matches),
   );
@@ -240,13 +221,15 @@ export function App() {
     return () => systemTheme?.removeEventListener("change", followSystem);
   }, []);
 
-  useEffect(() => {
+  // index.html applies the same choice before the first paint; this keeps it current.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
     const meta = document.querySelector('meta[name="theme-color"]');
     const surface = document.querySelector(".workspace");
     if (meta && surface) meta.setAttribute("content", getComputedStyle(surface).backgroundColor);
   }, [dark]);
   return (
-    <div className="workspace" data-theme={dark ? "dark" : "light"}>
+    <div className="workspace">
       <a className="skip" href="#main">
         Skip to main content
       </a>
@@ -284,77 +267,94 @@ export function App() {
               )}
             </svg>
           </button>
-          <button className="menu-trigger" popoverTarget="navigation">
+          <button className="menu-trigger" popoverTarget={navigationId}>
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
               <path d="M1 4h16M1 9h16M1 14h16" stroke="currentColor" strokeWidth="1.6" />
             </svg>
             Menu
           </button>
-          <nav id="navigation" aria-label="Main" popover="auto">
-            <a href="/" aria-current={isSettings || employerId ? undefined : "page"}>
-              Job tracker
-            </a>
-            <a href={settingsPath} aria-current={isSettings ? "page" : undefined}>
-              Settings
-            </a>
-          </nav>
         </div>
       </header>
-      {employerId ? (
-        <main id="main" tabIndex={-1} className="wrap settings employer">
-          <EmployerPage id={employerId} />
-        </main>
-      ) : isSettings ? (
-        <main id="main" tabIndex={-1} className="wrap settings">
-          <h1>Settings</h1>
-          <section aria-labelledby="integration-title">
-            <h2 id="integration-title">Integrations</h2>
-            <Integrations />
-          </section>
-        </main>
-      ) : (
-        <main id="main" tabIndex={-1} className="wrap">
-          <div className="row">
-            <h1>Job tracker</h1>
+      <div className="layout">
+        <Navigation current={page?.path} />
+        {employerId ? (
+          <main id="main" tabIndex={-1} className="wrap settings employer">
+            <EmployerPage id={employerId} />
+          </main>
+        ) : !page ? (
+          <main id="main" tabIndex={-1} className="wrap settings">
+            <h1>Page not found</h1>
+            <p>
+              <a href="/">Go to the overview</a>
+            </p>
+          </main>
+        ) : page.path === searchPath ? (
+          <main id="main" tabIndex={-1} className="wrap settings">
+            <Search />
+          </main>
+        ) : page.path === profilePath ? (
+          <main id="main" tabIndex={-1} className="wrap settings">
+            <Profile />
+          </main>
+        ) : page.path === settingsPath ? (
+          <main id="main" tabIndex={-1} className="wrap settings">
+            <h1>Settings</h1>
+            <section aria-labelledby="integration-title">
+              <h2 id="integration-title">Integrations</h2>
+              <Integrations />
+            </section>
+          </main>
+        ) : !isTracker ? (
+          <main id="main" tabIndex={-1} className="wrap">
+            <Overview />
+          </main>
+        ) : (
+          <main id="main" tabIndex={-1} className="wrap">
             <div className="row">
-              <button disabled={offline} onClick={() => launch("Discover")}>
-                Discover
-              </button>
-              <button className="primary" onClick={() => launch("Add job")} disabled={offline}>
+              <h1>Job tracker</h1>
+              <button
+                className="primary"
+                onClick={() => {
+                  setMessage("");
+                  setAdding(true);
+                }}
+                disabled={offline}
+              >
                 <span aria-hidden="true">＋</span>Add job
               </button>
             </div>
-          </div>
-          <div role="status">{offline ? "You’re offline." : message}</div>
-          {loading ? (
-            <p role="status">Loading jobs…</p>
-          ) : offline || jobs.isError ? (
-            <div className="empty">
-              <p>{offline ? "Reconnect to load your saved jobs." : "Could not load your jobs."}</p>
-              <button
-                onClick={() => {
-                  setOffline(!navigator.onLine);
-                  if (navigator.onLine) void jobs.refetch();
-                }}
-              >
-                Retry
-              </button>
-            </div>
-          ) : jobs.isPending ? null : (
-            <Tracker jobs={jobs.data} clearNotice={() => setMessage("")} />
-          )}
-        </main>
-      )}
-      {panel && (
+            <div role="status">{offline ? "You’re offline." : message}</div>
+            {loading ? (
+              <p role="status">Loading jobs…</p>
+            ) : offline || jobs.isError ? (
+              <div className="empty">
+                <p>
+                  {offline ? "Reconnect to load your saved jobs." : "Could not load your jobs."}
+                </p>
+                <button
+                  onClick={() => {
+                    setOffline(!navigator.onLine);
+                    if (navigator.onLine) void jobs.refetch();
+                  }}
+                >
+                  Retry
+                </button>
+              </div>
+            ) : jobs.isPending ? null : (
+              <Tracker jobs={jobs.data} clearNotice={() => setMessage("")} />
+            )}
+          </main>
+        )}
+      </div>
+      {adding && (
         <dialog onCancel={close} ref={dialog} aria-labelledby="heading">
           <div className="row">
-            <h2 id="heading">{panel}</h2>
+            <h2 id="heading">Add job</h2>
             <button className="icon" aria-label="Close" onClick={close}>
               ×
             </button>
           </div>
           <JobPanel
-            panel={panel}
             onSave={(notice) => {
               setMessage(notice);
               close();
