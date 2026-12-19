@@ -12,7 +12,7 @@ afterEach(() => {
 
 const settings = { Direct: true, FreeHire: false, JSearch: false, jsearchConfigured: false };
 it("Given disabled providers, When I enable FreeHire, Then the server confirms the setting and JSearch remains unavailable", async () => {
-  const { user, fetcher } = renderApp("/settings", {
+  const { user, fetcher } = await renderApp("/settings", {
     ["GET " + integrationsPath]: settings,
     ["PATCH " + integrationsPath]: { ...settings, FreeHire: true },
   });

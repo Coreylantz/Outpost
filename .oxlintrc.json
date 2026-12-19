@@ -6,5 +6,6 @@
     "no-magic-numbers": "error",
     "no-unused-expressions": "error",
     "no-duplicate-case": "error"
-  }
+  },
+  "ignorePatterns": ["**/routeTree.gen.ts"]
 }

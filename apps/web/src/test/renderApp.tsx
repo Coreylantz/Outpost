@@ -3,11 +3,24 @@ import { render } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { vi } from "vitest";
 import type { Opportunity, Preferences, Run } from "@job-hunter/contracts";
-import { Shell } from "../components/shell/Shell";
+import { RouterProvider } from "@tanstack/react-router";
+import { createAppRouter } from "../router";
+
+// Loads the route before rendering, so the page is there on the first render.
+export async function renderShell() {
+  const router = createAppRouter();
+  await router.load();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
 
 type Handler = Response | object | null | ((body: unknown) => Response | object | null);
 // Keys look like "GET /api/jobs". Unknown routes answer 404, like the real API.
-export function renderApp(path: string, routes: Record<string, Handler>) {
+export async function renderApp(path: string, routes: Record<string, Handler>) {
   history.replaceState(null, "", path);
   const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const handler = routes[(init?.method ?? "GET") + " " + String(input)];
@@ -19,12 +32,7 @@ export function renderApp(path: string, routes: Record<string, Handler>) {
     return value instanceof Response ? value : Response.json(value);
   });
   vi.stubGlobal("fetch", fetcher);
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
-    <QueryClientProvider client={client}>
-      <Shell />
-    </QueryClientProvider>,
-  );
+  await renderShell();
   return { user: userEvent.setup(), fetcher };
 }
 

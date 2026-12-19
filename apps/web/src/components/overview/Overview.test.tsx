@@ -20,7 +20,7 @@ const job = {
 const card = (name: string) => screen.findByRole("region", { name });
 
 it("Given new matches, tracked jobs and a finished search, When I open the overview, Then each card summarizes its page", async () => {
-  renderApp("/", {
+  await renderApp("/", {
     ["GET " + preferencesPath]: profile,
     ["GET " + opportunitiesPath]: [match(), match({ review: "reviewed" }), match()],
     ["GET " + runsPath]: [searchRun()],
@@ -47,7 +47,7 @@ it("Given new matches, tracked jobs and a finished search, When I open the overv
 });
 
 it("Given no saved profile, When I open the overview, Then it asks me to set up my profile", async () => {
-  renderApp("/", {
+  await renderApp("/", {
     ["GET " + preferencesPath]: null,
     ["GET " + opportunitiesPath]: [],
     ["GET " + runsPath]: [],
@@ -62,7 +62,7 @@ it("Given no saved profile, When I open the overview, Then it asks me to set up 
 
 it("Given a summary fails to load, When I retry, Then the card shows its summary", async () => {
   let attempts = 0;
-  const { user } = renderApp("/", {
+  const { user } = await renderApp("/", {
     ["GET " + preferencesPath]: profile,
     ["GET " + opportunitiesPath]: [],
     ["GET " + runsPath]: [],

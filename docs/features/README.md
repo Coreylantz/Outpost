@@ -28,3 +28,4 @@ Use the [discovery plan](../discovery.md) and [employer plan](../employers.md) f
 - [JH-24 · Enrich employer profiles](JH-24-employer-enrichment.md)
 - [JH-25 · Set employer and industry preferences](JH-25-employer-preferences.md)
 - [JH-26 · Review employers in discovery](JH-26-employer-discovery.md)
+- [JH-27 · Move between pages instantly](JH-27-client-side-routing.md)

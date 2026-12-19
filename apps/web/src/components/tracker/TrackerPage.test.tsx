@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, cleanup } from "@testing-library/react";
+import { act, screen, cleanup } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { employerPage, jobsPath, manualEntryCode } from "@job-hunter/contracts";
-import { Shell } from "../shell/Shell";
+import { renderShell } from "../../test/renderApp";
 
 HTMLDialogElement.prototype.showModal = function () {
   this.open = true;
@@ -21,14 +20,9 @@ const posting = {
   url: "https://example.org/job",
   createdAt: new Date().toISOString(),
 };
-function setup(path = "/tracker") {
+async function setup(path = "/tracker") {
   if (location.pathname === "/") history.replaceState(null, "", path);
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
-    <QueryClientProvider client={client}>
-      <Shell />
-    </QueryClientProvider>,
-  );
+  await renderShell();
   return userEvent.setup();
 }
 afterEach(() => {
@@ -47,7 +41,7 @@ it("Given a saved job, When I open it, Then I see the summary, requirements and 
         ]),
       ),
   );
-  const user = setup();
+  const user = await setup();
   await user.click(await screen.findByRole("button", { name: /Developer/ }));
   expect(screen.getByText("Toronto")).toBeVisible();
   expect(screen.getByText("Build interfaces")).toBeVisible();
@@ -63,7 +57,7 @@ it("Given a posting that cannot be imported, When I enter its details, Then the 
     .mockResolvedValueOnce(Response.json({ code: manualEntryCode }, { status: 422 }))
     .mockResolvedValueOnce(Response.json(posting, { status: 201 }));
   vi.stubGlobal("fetch", request);
-  const user = setup();
+  const user = await setup();
   await user.click(screen.getByRole("button", { name: "Add job" }));
   await user.type(screen.getByLabelText("Job URL"), posting.url);
   const save = screen.getByRole("button", { name: "Save job" });
@@ -83,7 +77,7 @@ it("Given the job list fails to load, When I retry, Then saved jobs are restored
       .mockRejectedValueOnce(Error("Unavailable"))
       .mockResolvedValueOnce(Response.json([posting])),
   );
-  const user = setup();
+  const user = await setup();
   await user.click(await screen.findByRole("button", { name: "Retry" }));
   expect(await screen.findByRole("button", { name: posting.title })).toBeTruthy();
 });
@@ -95,7 +89,7 @@ it("Given I entered a manual description, When I correct the source URL, Then my
       .mockResolvedValueOnce(Response.json([]))
       .mockResolvedValueOnce(Response.json({ code: manualEntryCode }, { status: 422 })),
   );
-  const user = setup();
+  const user = await setup();
   await user.click(screen.getByRole("button", { name: "Add job" }));
   const url = screen.getByLabelText("Job URL");
   await user.type(url, posting.url);
@@ -119,7 +113,7 @@ it("Given a failed initial load, When I save a new job, Then earlier jobs also r
       .mockResolvedValueOnce(Response.json(posting, { status: 201 }))
       .mockResolvedValueOnce(Response.json([posting, earlier])),
   );
-  const user = setup();
+  const user = await setup();
   await screen.findByRole("button", { name: "Retry" });
   await user.click(screen.getByRole("button", { name: "Add job" }));
   await user.type(screen.getByLabelText("Job URL"), posting.url);
@@ -134,7 +128,7 @@ it("Given an overdue follow-up, When I clear the date and save, Then it leaves t
     .mockResolvedValueOnce(Response.json([prior]))
     .mockResolvedValueOnce(Response.json({ ...prior, followUp: null }));
   vi.stubGlobal("fetch", fetcher);
-  const user = setup();
+  const user = await setup();
   await user.click(await screen.findByRole("button", { name: "Review notes for Developer" }));
   expect(screen.getByDisplayValue(prior.notes)).toBeTruthy();
   await user.clear(screen.getByLabelText("Follow-up date"));
@@ -153,7 +147,7 @@ it("Given a move fails, When the server rejects it, Then the card stays in its o
       .mockResolvedValueOnce(Response.json([posting]))
       .mockRejectedValueOnce(Error("Disconnected")),
   );
-  const user = setup();
+  const user = await setup();
   await user.selectOptions(await screen.findByLabelText("Move Developer"), "Applied");
   expect(await screen.findByRole("alert")).toBeTruthy();
   expect(screen.getByDisplayValue("Saved")).toBeTruthy();
@@ -165,7 +159,7 @@ it("Given a tracked job with a known employer, When I view my jobs, Then the com
     "fetch",
     vi.fn(async () => Response.json([{ ...posting, employerId }])),
   );
-  setup();
+  await setup();
   expect(await screen.findByRole("link", { name: "Acme" })).toHaveAttribute(
     "href",
     employerPage + employerId,
@@ -174,7 +168,7 @@ it("Given a tracked job with a known employer, When I view my jobs, Then the com
 it("Given a blocked posting, When I paste its text, Then I can edit the parsed details locally", async () => {
   const request = vi.fn().mockResolvedValueOnce(Response.json([]));
   vi.stubGlobal("fetch", request);
-  const user = setup();
+  const user = await setup();
   await user.click(screen.getByRole("button", { name: "Add job" }));
   await user.click(screen.getByRole("button", { name: "Paste text" }));
   await user.click(screen.getByLabelText("Posting text"));
@@ -191,7 +185,7 @@ it("Given a blocked direct import, When I switch to paste, Then the URL survives
     .mockResolvedValueOnce(Response.json([]))
     .mockResolvedValueOnce(Response.json({ code: manualEntryCode }, { status: 422 }));
   vi.stubGlobal("fetch", request);
-  const user = setup();
+  const user = await setup();
   await user.click(screen.getByRole("button", { name: "Add job" }));
   await user.type(screen.getByLabelText("Job URL"), posting.url);
   await user.click(screen.getByRole("button", { name: "Save job" }));
@@ -211,7 +205,7 @@ it("Given a partially typed manual entry, When I cancel pasting, Then the draft 
       .mockResolvedValueOnce(Response.json([]))
       .mockResolvedValueOnce(Response.json({ code: manualEntryCode }, { status: 422 })),
   );
-  const user = setup();
+  const user = await setup();
   await user.click(screen.getByRole("button", { name: "Add job" }));
   await user.type(screen.getByLabelText("Job URL"), posting.url);
   await user.click(screen.getByRole("button", { name: "Save job" }));
@@ -229,7 +223,7 @@ it("Given a fast tracker request, When jobs arrive before the delay, Then the lo
   vi.useFakeTimers();
   try {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json([posting])));
-    setup();
+    await setup();
     await act(() => vi.advanceTimersByTimeAsync(delayMs - tickMs));
     expect(screen.getByRole("button", { name: posting.title })).toBeVisible();
     await act(() => vi.advanceTimersByTimeAsync(tickMs));
@@ -250,7 +244,7 @@ it("Given a slow tracker request, When it finishes just after loading appears, T
           finish = resolve;
         }),
     );
-    setup();
+    await setup();
     const loader = () => screen.queryByText("Loading jobs…");
     await act(() => vi.advanceTimersByTimeAsync(delayMs - tickMs));
     expect(loader()).toBeNull();
@@ -265,4 +259,28 @@ it("Given a slow tracker request, When it finishes just after loading appears, T
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("Given a tracker address with a search and Board view, When it opens, Then both are restored", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json([posting])),
+  );
+  history.replaceState(null, "", "/tracker?q=acme&view=board");
+  await setup();
+  expect(await screen.findByRole("searchbox", { name: "Search jobs" })).toHaveValue("acme");
+  expect(screen.getByRole("button", { name: "Board" })).toHaveAttribute("aria-pressed", "true");
+});
+
+it("Given the tracker, When I search and choose Board, Then the address keeps both", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json([posting])),
+  );
+  const user = await setup();
+  await user.type(await screen.findByRole("searchbox", { name: "Search jobs" }), "acme");
+  await user.click(screen.getByRole("button", { name: "Board" }));
+  const params = new URLSearchParams(location.search);
+  expect(params.get("q")).toBe("acme");
+  expect(params.get("view")).toBe("board");
 });

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import {
-  employerPage,
   exclusions,
   exclusionsPath,
   opportunitiesPath,
@@ -32,7 +32,6 @@ import { jobsKey } from "../../api/jobs";
 import { httpStatus, jsonHeaders } from "../../constants/http";
 import { useLoader } from "../../hooks/useLoader";
 import { useSavePreferences } from "../../hooks/useSavePreferences";
-import { profilePath, settingsPath, trackerPath } from "../../routes";
 import { ChipInput } from "../common/ChipInput";
 import { EmployerMark } from "../common/EmployerMark";
 import { PostingSummary } from "../common/PostingSummary";
@@ -178,14 +177,14 @@ export function Search() {
           {search.error.message}{" "}
           {search.error instanceof SetupError && (
             <>
-              Review <a href={settingsPath}>Settings</a>.
+              Review <Link to="/settings">Settings</Link>.
             </>
           )}
         </p>
       )}
       <div className="notice">
         <span role="status">
-          {notice.text} {notice.excluded && <a href={profilePath}>Manage excluded companies</a>}
+          {notice.text} {notice.excluded && <Link to="/profile">Manage excluded companies</Link>}
         </span>
         {notice.undo && (
           <button
@@ -215,9 +214,9 @@ export function Search() {
         <div className="empty">
           <h2>Tell Job Hunter what you want</h2>
           <p>Add the roles you want to your profile before searching.</p>
-          <a className="button primary" href={profilePath}>
+          <Link className="button primary" to="/profile">
             Set up your profile
-          </a>
+          </Link>
         </div>
       ) : (
         <>
@@ -292,12 +291,14 @@ function Match({ item, busy, decide, hide, verified }: MatchProps) {
         {Boolean(reasons.length) && <p>Fits your preferred {listFormat.format(reasons)}.</p>}
         {item.employerId && (
           <p>
-            <a href={employerPage + item.employerId}>About {item.company}</a>
+            <Link to="/employers/$employerId" params={{ employerId: item.employerId }}>
+              About {item.company}
+            </Link>
           </p>
         )}
         <div className="row decisions" role="group" aria-label={"Decide on " + item.title}>
           {item.review === "saved" ? (
-            <a href={trackerPath}>In your tracker</a>
+            <Link to="/tracker">In your tracker</Link>
           ) : item.review === "dismissed" ? (
             <p>Dismissed</p>
           ) : (

@@ -263,6 +263,7 @@ test("Given a wider browser, When text renders, Then it grows from its base size
   async function measure(size: { width: number; height: number }) {
     await page.setViewportSize(size);
     await page.goto("/");
+    await page.getByRole("heading", { level: 1 }).waitFor();
     return page.evaluate(() => {
       const px = (element: Element, property: string) =>
         parseFloat(getComputedStyle(element).getPropertyValue(property));

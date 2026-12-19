@@ -16,7 +16,7 @@ function lastBody(fetcher: ReturnType<typeof vi.fn>) {
 const group = (name: string) => screen.findByRole("group", { name });
 
 it("Given no profile, When I add the roles I want as chips and save, Then my profile is created", async () => {
-  const { user, fetcher } = renderApp("/profile", {
+  const { user, fetcher } = await renderApp("/profile", {
     ["GET " + preferencesPath]: null,
     ["GET " + exclusionsPath]: [],
     ["PUT " + preferencesPath]: (body: object) => body,
@@ -44,7 +44,7 @@ it("Given no profile, When I add the roles I want as chips and save, Then my pro
 });
 
 it("Given a seniority chip, When I remove it with the keyboard, Then focus returns to its field and it is not saved", async () => {
-  const { user, fetcher } = renderApp("/profile", {
+  const { user, fetcher } = await renderApp("/profile", {
     ["GET " + preferencesPath]: profile,
     ["GET " + exclusionsPath]: [],
     ["PUT " + preferencesPath]: (body: object) => body,
@@ -61,7 +61,7 @@ it("Given a seniority chip, When I remove it with the keyboard, Then focus retur
 });
 
 it("Given a profile, When I add a preferred location and pay, Then my search keywords and schedule are kept", async () => {
-  const { user, fetcher } = renderApp("/profile", {
+  const { user, fetcher } = await renderApp("/profile", {
     ["GET " + preferencesPath]: profile,
     ["GET " + exclusionsPath]: [],
     ["PUT " + preferencesPath]: (body: object) => body,
@@ -77,7 +77,7 @@ it("Given a profile, When I add a preferred location and pay, Then my search key
 });
 
 it("Given excluded companies, When I remove one and add another, Then the list follows the server", async () => {
-  const { user, fetcher } = renderApp("/profile", {
+  const { user, fetcher } = await renderApp("/profile", {
     ["GET " + preferencesPath]: profile,
     ["GET " + exclusionsPath]: ["Blocked Inc."],
     ["PATCH " + exclusionsPath]: (body: { company: string; excluded: boolean }) =>

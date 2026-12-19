@@ -28,7 +28,7 @@ function routes(extra = {}) {
 const card = () => screen.findByRole("article", { name: item.title });
 
 it("Given a new match, When I read it, Then I see why it matches and a link to the employer", async () => {
-  renderApp("/search", routes());
+  await renderApp("/search", routes());
   const found = await card();
   expect(within(found).getByText("Matches your keywords React.")).toBeVisible();
   expect(within(found).getByText("Fits your preferred location.")).toBeVisible();
@@ -42,7 +42,7 @@ it("Given a new match, When I read it, Then I see why it matches and a link to t
 });
 
 it("Given a new match, When I save it, Then it goes to my tracker", async () => {
-  const { user, fetcher } = renderApp(
+  const { user, fetcher } = await renderApp(
     "/search",
     routes({ ["PATCH " + itemPath]: { ...item, review: "saved", jobId: crypto.randomUUID() } }),
   );
@@ -59,7 +59,7 @@ it("Given a new match, When I save it, Then it goes to my tracker", async () => 
 });
 
 it("Given a new match, When I dismiss it and choose Undo, Then it is undecided again", async () => {
-  const { user, fetcher } = renderApp(
+  const { user, fetcher } = await renderApp(
     "/search",
     routes({ ["PATCH " + itemPath]: (body: { review: string }) => ({ ...item, ...body }) }),
   );
@@ -73,7 +73,7 @@ it("Given a new match, When I dismiss it and choose Undo, Then it is undecided a
 });
 
 it("Given an unread match, When I show its details, Then it is marked as read and I can check the posting", async () => {
-  const { user, fetcher } = renderApp(
+  const { user, fetcher } = await renderApp(
     "/search",
     routes({
       ["PATCH " + itemPath]: { ...item, review: "reviewed" },
@@ -101,7 +101,7 @@ it("Given an unread match, When I show its details, Then it is marked as read an
 
 it("Given a match from an unwanted company, When I hide the company, Then its matches leave the list", async () => {
   let hidden = false;
-  const { user, fetcher } = renderApp(
+  const { user, fetcher } = await renderApp(
     "/search",
     routes({
       ["PATCH " + exclusionsPath]: () => {
@@ -126,7 +126,7 @@ it("Given a match from an unwanted company, When I hide the company, Then its ma
 });
 
 it("Given FreeHire is off, When I search now, Then I see why and where to fix it", async () => {
-  const { user } = renderApp(
+  const { user } = await renderApp(
     "/search",
     routes({
       ["POST " + runsPath]: Response.json({ error: "Enable FreeHire first." }, { status: 409 }),
@@ -142,7 +142,7 @@ it("Given FreeHire is off, When I search now, Then I see why and where to fix it
 });
 
 it("Given a saved search, When I change keywords and the schedule, Then my profile criteria are kept", async () => {
-  const { user, fetcher } = renderApp(
+  const { user, fetcher } = await renderApp(
     "/search",
     routes({ ["PUT " + preferencesPath]: (body: object) => body }),
   );
@@ -161,7 +161,7 @@ it("Given a saved search, When I change keywords and the schedule, Then my profi
 });
 
 it("Given no saved profile, When I open search, Then it sends me to my profile first", async () => {
-  renderApp("/search", routes({ ["GET " + preferencesPath]: null }));
+  await renderApp("/search", routes({ ["GET " + preferencesPath]: null }));
   expect(await screen.findByRole("link", { name: "Set up your profile" })).toHaveAttribute(
     "href",
     "/profile",

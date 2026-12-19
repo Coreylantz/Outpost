@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { stages } from "@job-hunter/contracts";
 import {
   lastSearched,
@@ -12,7 +13,6 @@ import {
 } from "../../api/discovery";
 import { jobsQuery } from "../../api/jobs";
 import { useLoader } from "../../hooks/useLoader";
-import { profilePath, searchPath, trackerPath } from "../../routes";
 
 function Card({
   title,
@@ -59,12 +59,12 @@ export function Overview() {
                 <p className="figure">
                   <strong>{undecided(matches.data!).length}</strong> waiting for your decision
                 </p>
-                <a href={searchPath}>Review new matches</a>
+                <Link to="/search">Review new matches</Link>
               </>
             ) : (
               <>
                 <p>Tell Job Hunter which roles you want so it can find matches.</p>
-                <a href={profilePath}>Set up your profile</a>
+                <Link to="/profile">Set up your profile</Link>
               </>
             )
           }
@@ -86,7 +86,7 @@ export function Overview() {
                 })}
               </dl>
               {!jobs.data!.length && <p>No tracked jobs yet.</p>}
-              <a href={trackerPath}>Open job tracker</a>
+              <Link to="/tracker">Open job tracker</Link>
             </>
           )}
         </Card>
@@ -100,7 +100,7 @@ export function Overview() {
                 )}
                 <p>{lastSearched(runs.data!)}</p>
                 {profile.data && <p>{schedules[profile.data.schedule]}</p>}
-                <a href={searchPath}>Change search</a>
+                <Link to="/search">Change search</Link>
               </>
             );
           }}

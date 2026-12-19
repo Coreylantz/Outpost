@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import {
-  employerPage,
   jobsPath,
   job,
   stages,
@@ -35,12 +35,20 @@ async function update({ item, changes }: Edit) {
   return job.parse(await response.json());
 }
 const stageOptions = stages.map((stage) => <option key={stage}>{stage}</option>);
+const route = getRouteApi("/tracker");
 const failure = <p role="alert">Changes weren’t saved. Check your connection and try again.</p>;
 
 export function Tracker({ jobs, clearNotice }: { jobs: Job[]; clearNotice: () => void }) {
   const cache = useQueryClient();
-  const [board, setBoard] = useState(false);
-  const [search, setSearch] = useState("");
+  // The address keeps the search and view across reloads and history. Typing replaces the
+  // current entry, so Back leaves the tracker instead of undoing keystrokes.
+  const { q, view } = route.useSearch();
+  const navigate = route.useNavigate();
+  const board = view === "board";
+  const search = q ?? "";
+  function show(changes: { q?: string; view?: "board" }) {
+    void navigate({ search: (current) => ({ ...current, ...changes }), replace: true });
+  }
   const [selected, setSelected] = useState("");
   const [editing, setEditing] = useState<Job>();
   const [undo, setUndo] = useState<Edit>();
@@ -106,7 +114,9 @@ export function Tracker({ jobs, clearNotice }: { jobs: Job[]; clearNotice: () =>
           </button>
           <p>
             {item.employerId ? (
-              <a href={employerPage + item.employerId}>{item.company}</a>
+              <Link to="/employers/$employerId" params={{ employerId: item.employerId }}>
+                {item.company}
+              </Link>
             ) : (
               item.company
             )}
@@ -150,16 +160,20 @@ export function Tracker({ jobs, clearNotice }: { jobs: Job[]; clearNotice: () =>
       <div className="toolbar row">
         <label className="job-search">
           Search jobs
-          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => show({ q: e.target.value || undefined })}
+          />
         </label>
         <div className="views" role="group" aria-label="View">
-          <button aria-pressed={!board} onClick={() => setBoard(false)}>
+          <button aria-pressed={!board} onClick={() => show({ view: undefined })}>
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <path d="M1 3h2m2 0h10M1 8h2m2 0h10M1 13h2m2 0h10" />
             </svg>
             List
           </button>
-          <button aria-pressed={board} onClick={() => setBoard(true)}>
+          <button aria-pressed={board} onClick={() => show({ view: "board" })}>
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <path d="M2 2v12M8 2v9M14 2v7" strokeWidth="3" />
             </svg>

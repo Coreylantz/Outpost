@@ -106,24 +106,34 @@ export function EmployerPage({ id }: { id: string }) {
   const loading = useLoader(query.isLoading);
   const refreshing = useLoader(refresh.isPending);
   const saving = useLoader(choose.isPending);
-  if (loading) return <p role="status">Loading employer…</p>;
-  if (query.isError)
+  const employer = loading || query.isError ? undefined : query.data;
+  // One heading element in every state, so the page is always announced and keeps focus
+  // when the name arrives.
+  const heading = (
+    <div className="row employer-title">
+      {employer && <EmployerMark id={employer.hasLogo ? employer.id : null} name={employer.name} />}
+      <h1>{employer?.name ?? "Employer"}</h1>
+    </div>
+  );
+  if (!employer)
     return (
-      <div className="empty">
-        <p role="alert">Couldn’t load this employer.</p>
-        <button onClick={() => void query.refetch()}>Retry</button>
-      </div>
+      <>
+        {heading}
+        {loading ? (
+          <p role="status">Loading employer…</p>
+        ) : query.isError ? (
+          <div className="empty">
+            <p role="alert">Couldn’t load this employer.</p>
+            <button onClick={() => void query.refetch()}>Retry</button>
+          </div>
+        ) : null}
+      </>
     );
-  if (query.isPending) return null;
-  const employer = query.data;
   const shown = (target: string, saved: Choice) =>
     choose.isPending && choose.variables.target === target ? choose.variables.preference : saved;
   return (
     <>
-      <div className="row employer-title">
-        <EmployerMark id={employer.hasLogo ? employer.id : null} name={employer.name} />
-        <h1>{employer.name}</h1>
-      </div>
+      {heading}
       <p className="effect">{effectText(employer.effective)}</p>
       <fieldset>
         <legend>Your preference for {employer.name}</legend>

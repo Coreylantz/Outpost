@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { local } from "../../local.config.ts";
 
@@ -9,6 +10,7 @@ export default defineConfig({
   server: { host, port: Number(local.app.port), proxy, strictPort: true },
   preview: { host, port: local.previewPort, proxy, strictPort: true },
   plugins: [
+    tanstackRouter({ target: "react", autoCodeSplitting: true }),
     react(),
     VitePWA({
       registerType: "autoUpdate",
