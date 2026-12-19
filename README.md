@@ -86,7 +86,7 @@ docker compose exec -T db createdb -U job_hunter job_hunter_test
 pnpm exec playwright install chromium
 ```
 
-Stop local servers on ports 3001 and 4173 before Playwright starts its own. Tests use fictional data.
+Playwright starts its own API on port 3101 against the test database, so a dev API on 3001 can keep running. Stop any preview on port 4173 first. Tests use fictional data.
 
 ```sh
 pnpm format:check
