@@ -12,6 +12,7 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "build": "pnpm --filter @job-hunter/web build",
+    "size:report": "pnpm build && pnpm --filter @job-hunter/size-report report",
     "dev:web": "pnpm --filter @job-hunter/web dev",
     "dev:api": "tsx --env-file-if-exists=.env apps/api/src/server.ts",
     "db:migrate": "tsx --env-file-if-exists=.env packages/database/migrate.ts",

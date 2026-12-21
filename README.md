@@ -99,5 +99,7 @@ pnpm e2e
 
 Run `pnpm format` to apply formatting. CI runs these checks on a clean PostgreSQL service. Dependabot checks packages and GitHub Actions weekly. Supplement axe checks with keyboard, zoom and VoiceOver testing.
 
+Run `pnpm size:report` and open `dist/size-report.html` in a browser. The report charts raw and estimated gzip sizes for the production web build files, including lazy chunks and service worker assets. It also charts installed package sizes for the web and API, including development and transitive dependencies. Totals count each package location once per app, so shared packages can appear in both apps. The API runs from source and has no bundle.
+
 - Track a mobile performance baseline on the dashboard. Target LCP ≤ 2.5 s, INP ≤ 200 ms and CLS ≤ 0.1. Use Lighthouse CI for lab regressions and measure interactions separately.
 - Connect SonarQube when a server and coverage reports are available. Gate new code on maintainability, duplication and coverage.

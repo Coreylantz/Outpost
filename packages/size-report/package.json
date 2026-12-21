@@ -1,0 +1,8 @@
+{
+  "name": "@job-hunter/size-report",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "report": "node report.ts"
+  }
+}
