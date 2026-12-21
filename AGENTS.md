@@ -22,9 +22,7 @@ Read [decisions](docs/decisions.md) and the relevant [ticket](docs/features/READ
 - Write most tests at the integration level. Use Vitest and React Testing Library to exercise real components together through accessible roles, names and user interactions. Stub external services at the network boundary.
 - Reserve Playwright end-to-end tests for critical journeys such as saving a posting and reopening it after a reload.
 
-Write frontend test titles in **Given → When → Then** order (context, trigger, expected outcome), including Playwright scenarios. In the test body, set up the context, perform the action, then assert the visible outcome.
-
-> Given a saved job, When I mark it as applied, Then it appears in Applied.
+Use the [Testing skill](.agents/skills/testing/SKILL.md) when writing, reviewing or refactoring frontend and backend tests, including Playwright journeys.
 
 ## Parallel delivery
 
