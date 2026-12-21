@@ -5,9 +5,11 @@ export function createAppRouter() {
   return createRouter({ routeTree, scrollRestoration: true });
 }
 
+export type AppRouter = ReturnType<typeof createAppRouter>;
+
 declare module "@tanstack/react-router" {
   interface Register {
-    router: ReturnType<typeof createAppRouter>;
+    router: AppRouter;
   }
   interface StaticDataRouteOption {
     // Extra classes for <main>, such as the narrower reading width.
