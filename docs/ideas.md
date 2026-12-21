@@ -10,7 +10,7 @@ These are possibilities, outside the current [discovery plan](discovery.md).
 | More employer sources                         | Find openings missing from searches I already use.                     |
 | Dismissal feedback                            | Use reasons I choose to share to improve future matches.               |
 | Interview preparation                         | Keep practice questions and interview notes with the role.             |
-| Companies and recruiters                      | Recall past conversations before contacting someone.                   |
+| Companies and recruiters                      | See my applications by employer and recall past conversations.         |
 | Calendar integration                          | Keep interviews and reminders in sync.                                 |
 | Application history                           | See which sources and resume versions led to interviews.               |
 | Data portability                              | Export, restore or erase my records and attachments.                   |
