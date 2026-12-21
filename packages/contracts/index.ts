@@ -124,12 +124,11 @@ export const discoveryPath = "/api/discover";
 export const providers = ["FreeHire", "JSearch"] as const;
 export const integration = z.enum(["Direct", ...providers]);
 export const integrationUpdate = z.strictObject({ name: integration, enabled: z.boolean() });
-export const integrations = z.strictObject({
-  Direct: z.boolean(),
-  FreeHire: z.boolean(),
-  JSearch: z.boolean(),
-  jsearchConfigured: z.boolean(),
+const integrationState = z.strictObject({
+  enabled: z.boolean(),
+  setupComplete: z.boolean(),
 });
+export const integrations = z.record(integration, integrationState);
 export const discoveryQuery = z.strictObject({ query: label });
 export const result = displayPosting.extend({ employerId: postingId.nullish() });
 export const results = result.array();

@@ -94,7 +94,7 @@ test("Given a disabled provider, When I enable it and save a new match, Then the
     await found.getByRole("link", { name: "In your tracker" }).click();
     await expect(page.getByRole("button", { name: posting.title })).toBeVisible();
   } finally {
-    await configure(initial.FreeHire);
+    await configure(initial.FreeHire.enabled);
     const db = connect(process.env.TEST_DATABASE_URL);
     try {
       if (savedProfile) await request.put(preferencesPath, { data: savedProfile });

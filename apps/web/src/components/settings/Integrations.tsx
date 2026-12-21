@@ -17,7 +17,7 @@ async function settings(init?: RequestInit) {
 const explanations = {
   Direct: "Fetch the public page when you save a link. You can always enter details manually.",
   FreeHire: "Find roles for your saved search on employer career pages and hiring platforms.",
-  JSearch: "Search when FreeHire is off, unavailable or finds no matches. May use paid credits.",
+  JSearch: "Unavailable under the free-only discovery policy.",
 };
 function Switches({ current }: { current: Integrations }) {
   const cache = useQueryClient();
@@ -26,7 +26,7 @@ function Switches({ current }: { current: Integrations }) {
       settings({
         method: "PATCH",
         headers: jsonHeaders,
-        body: JSON.stringify({ name, enabled: !current[name] }),
+        body: JSON.stringify({ name, enabled: !current[name].enabled }),
       }),
     onSuccess: (value) => {
       cache.setQueryData(key, value);
@@ -39,28 +39,27 @@ function Switches({ current }: { current: Integrations }) {
     <>
       <p>Changes apply immediately. Turning off a source keeps your saved jobs.</p>
       {integration.options.map((name) => {
-        const locked = name === "JSearch" && !current.jsearchConfigured;
+        const { enabled, setupComplete } = current[name];
+        const locked = name === "JSearch" || !setupComplete;
         return (
           <div className="setting" key={name}>
             <div>
               <strong>{name}</strong>
-              <p id={name}>
-                {explanations[name]} {locked && "Set JSEARCH_API_KEY on the server to enable it."}
-              </p>
+              <p id={name}>{explanations[name]}</p>
             </div>
             <button
               type="button"
               role="switch"
-              aria-checked={current[name]}
+              aria-checked={enabled}
               aria-label={name}
               aria-describedby={name}
               disabled={locked}
               aria-disabled={busy || locked}
               onClick={() => {
-                if (!busy) toggle.mutate(name);
+                if (!busy && !locked) toggle.mutate(name);
               }}
             >
-              {current[name] ? "On" : "Off"}
+              {enabled ? "On" : "Off"}
             </button>
           </div>
         );

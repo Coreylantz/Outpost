@@ -154,6 +154,12 @@ describe.runIf(databaseUrl)("job persistence", () => {
     await api.post(jobsPath).send({ url: "file:///etc/hosts" }).expect(invalid);
   });
 
+  const integrationSettings = {
+    Direct: { enabled: true, setupComplete: true },
+    FreeHire: { enabled: false, setupComplete: true },
+    JSearch: { enabled: false, setupComplete: false },
+  };
+
   it("rejects paid discovery even when configured", async () => {
     vi.stubEnv("JSEARCH_API_KEY", "fixture");
     try {
@@ -161,9 +167,7 @@ describe.runIf(databaseUrl)("job persistence", () => {
         .patch(integrationsPath)
         .send({ name: "JSearch", enabled: true })
         .expect(unavailable);
-      await api
-        .get(integrationsPath)
-        .expect(ok, { Direct: true, FreeHire: false, JSearch: false, jsearchConfigured: false });
+      await api.get(integrationsPath).expect(ok, integrationSettings);
     } finally {
       vi.unstubAllEnvs();
     }
@@ -173,9 +177,7 @@ describe.runIf(databaseUrl)("job persistence", () => {
     const query = { query: "Developer" };
     vi.stubEnv("JSEARCH_API_KEY", undefined);
     try {
-      await api
-        .get(integrationsPath)
-        .expect(ok, { Direct: true, FreeHire: false, JSearch: false, jsearchConfigured: false });
+      await api.get(integrationsPath).expect(ok, integrationSettings);
       await api.post(discoveryPath).send(query).expect(forbidden);
       await api.get(integrationsPath).set("Host", "untrusted.example").expect(forbidden);
       await api
@@ -196,7 +198,13 @@ describe.runIf(databaseUrl)("job persistence", () => {
         .set("Origin", "https://example.org")
         .send({ name: "FreeHire", enabled: true })
         .expect(forbidden);
-      await api.patch(integrationsPath).send({ name: "FreeHire", enabled: true }).expect(ok);
+      await api
+        .patch(integrationsPath)
+        .send({ name: "FreeHire", enabled: true })
+        .expect(ok, {
+          ...integrationSettings,
+          FreeHire: { enabled: true, setupComplete: true },
+        });
       const next = request(createApp(db));
       await next
         .post(discoveryPath)

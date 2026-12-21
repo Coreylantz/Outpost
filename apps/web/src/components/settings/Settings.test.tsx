@@ -10,11 +10,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const settings = { Direct: true, FreeHire: false, JSearch: false, jsearchConfigured: false };
+const settings = {
+  Direct: { enabled: true, setupComplete: true },
+  FreeHire: { enabled: false, setupComplete: true },
+  JSearch: { enabled: false, setupComplete: false },
+};
 it("Given disabled providers, When I enable FreeHire, Then the server confirms the setting and JSearch remains unavailable", async () => {
   const { user, fetcher } = await renderApp("/settings", {
     ["GET " + integrationsPath]: settings,
-    ["PATCH " + integrationsPath]: { ...settings, FreeHire: true },
+    ["PATCH " + integrationsPath]: {
+      ...settings,
+      FreeHire: { ...settings.FreeHire, enabled: true },
+    },
   });
   expect(screen.getByRole("heading", { name: "Settings" })).toBeTruthy();
   expect(screen.getByRole("link", { name: "Job Hunter home" })).toHaveAttribute("href", "/");
@@ -28,5 +35,8 @@ it("Given disabled providers, When I enable FreeHire, Then the server confirms t
       body: JSON.stringify({ name: "FreeHire", enabled: true }),
     }),
   );
-  expect(screen.getByRole("switch", { name: "JSearch" }).hasAttribute("disabled")).toBe(true);
+  expect(screen.getByRole("switch", { name: "JSearch" })).toBeDisabled();
+  expect(screen.getByRole("switch", { name: "JSearch" })).toHaveAccessibleDescription(
+    "Unavailable under the free-only discovery policy.",
+  );
 });

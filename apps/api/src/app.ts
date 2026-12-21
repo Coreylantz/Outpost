@@ -15,6 +15,7 @@ import {
   guardedId,
   integrationsPath,
   integrationUpdate,
+  type Integrations,
   jobsPath,
   job,
   jobInput,
@@ -77,16 +78,15 @@ export function createApp(db: ReturnType<typeof connect>) {
     const rows = await withEmployer().orderBy(desc(jobs.createdAt));
     res.json(rows.map(present));
   });
-  async function settings() {
+  async function settings(): Promise<Integrations> {
     const flags = Object.fromEntries(
       (await db.select().from(integrationSettings)).map((row) => [row.name, row.enabled]),
     );
 
     return {
-      Direct: flags.Direct ?? true,
-      FreeHire: flags.FreeHire ?? false,
-      JSearch: false,
-      jsearchConfigured: false,
+      Direct: { enabled: flags.Direct ?? true, setupComplete: true },
+      FreeHire: { enabled: flags.FreeHire ?? false, setupComplete: true },
+      JSearch: { enabled: false, setupComplete: false },
     };
   }
   app.get(integrationsPath, async (_req, res) => {
@@ -210,7 +210,7 @@ export function createApp(db: ReturnType<typeof connect>) {
     if (manual && (manual.source === "Legacy" || manual.source === "Direct"))
       return res.sendStatus(status.invalid);
     const imported =
-      !manual && (await settings()).Direct
+      !manual && (await settings()).Direct.enabled
         ? await importPosting(url).catch(() => undefined)
         : undefined;
     const snapshot = manual ?? imported;
