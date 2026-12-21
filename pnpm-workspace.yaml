@@ -3,3 +3,5 @@ packages:
   - packages/*
 allowBuilds:
   esbuild: true
+patchedDependencies:
+  node-modules-tools@2.7.0: patches/node-modules-tools@2.7.0.patch

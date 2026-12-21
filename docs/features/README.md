@@ -29,4 +29,3 @@ Use the [discovery plan](../discovery.md) and [employer plan](../employers.md) f
 - [JH-25 · Set employer and industry preferences](JH-25-employer-preferences.md)
 - [JH-26 · Review employers in discovery](JH-26-employer-discovery.md)
 - [JH-27 · Move between pages instantly](JH-27-client-side-routing.md)
-- [JH-28 · Review app sizes](JH-28-review-app-sizes.md)

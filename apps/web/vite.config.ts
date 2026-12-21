@@ -1,7 +1,9 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { visualizer } from "rollup-plugin-visualizer";
 import { local } from "../../local.config.ts";
 
 const host = local.app.hostname;
@@ -32,5 +34,10 @@ export default defineConfig({
         ],
       },
     }),
+    process.env.ANALYZE_BUNDLE === "1" &&
+      visualizer({
+        filename: fileURLToPath(new URL("../../dist/bundle.html", import.meta.url)),
+        gzipSize: true,
+      }),
   ],
 });

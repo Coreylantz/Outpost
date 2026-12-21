@@ -99,7 +99,12 @@ pnpm e2e
 
 Run `pnpm format` to apply formatting. CI runs these checks on a clean PostgreSQL service. Dependabot checks packages and GitHub Actions weekly. Supplement axe checks with keyboard, zoom and VoiceOver testing.
 
-Run `pnpm size:report` and open `dist/size-report.html` in a browser. The report charts raw and estimated gzip sizes for the production web build files, including lazy chunks and service worker assets. It also charts installed package sizes for the web and API, including development and transitive dependencies. Totals count each package location once per app, so shared packages can appear in both apps. The API runs from source and has no bundle.
-
 - Track a mobile performance baseline on the dashboard. Target LCP ≤ 2.5 s, INP ≤ 200 ms and CLS ≤ 0.1. Use Lighthouse CI for lab regressions and measure interactions separately.
 - Connect SonarQube when a server and coverage reports are available. Gate new code on maintainability, duplication and coverage.
+
+### Inspect bundle and dependency sizes
+
+- Run `pnpm size:bundle` and open `dist/bundle.html` for the web production bundle treemap. Switch to gzip in the report to compare estimated compressed module sizes. The API runs directly from source. [Rollup Plugin Visualizer](https://github.com/btd/rollup-plugin-visualizer)
+- Run `pnpm size:modules` to inspect installed package sizes and dependency relationships for the workspace. The inspector listens on loopback and registry metadata lookups are disabled. [Node Modules Inspector](https://github.com/antfu/node-modules-inspector)
+
+The pnpm patch for `node-modules-tools@2.7.0` lets the inspector scan packages with `main: false`. Remove it when upgrading to a release with the fix.
