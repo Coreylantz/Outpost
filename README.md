@@ -107,6 +107,4 @@ Run `pnpm format` to apply formatting. CI runs these checks on a clean PostgreSQ
 - Run `pnpm size:bundle` and open `dist/bundle.html` for the web production bundle treemap. Switch to gzip in the report to compare estimated compressed module sizes. The API runs directly from source. [Rollup Plugin Visualizer](https://github.com/btd/rollup-plugin-visualizer)
 - Run `pnpm size:modules` to inspect installed package sizes and dependency relationships for the workspace. The inspector listens on loopback and registry metadata lookups are disabled. [Node Modules Inspector](https://github.com/antfu/node-modules-inspector)
 
-For the bytes a visitor downloads, run `pnpm build` and start the web preview. Open Chrome DevTools **Network** in a fresh private window before visiting the preview URL. Leave **Disable cache** unchecked so the service worker can reuse files from the initial page load. Wait for the offline downloads to finish, then sort by **Size** or filter by resource type. Use **Export HAR (sanitized)** to save a local capture or **Import HAR** to inspect an existing one. Keep captures out of Git. [Chrome DevTools Network reference](https://developer.chrome.com/docs/devtools/network/reference/)
-
 The pnpm patch for `node-modules-tools@2.7.0` lets the inspector scan packages with `main: false`. Remove it when upgrading to a release with the fix.
