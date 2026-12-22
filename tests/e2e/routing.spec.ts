@@ -8,6 +8,15 @@ const wide = { width: 1280, height: 600 };
 const phone = { width: 320, height: 720 };
 const top = 0;
 
+test.describe("Given JavaScript is disabled", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("Then the browser title is Outpost", async ({ page }) => {
+    await page.goto("/");
+    await expect(page).toHaveTitle("Outpost");
+  });
+});
+
 test("Given a scrolled profile, When I open the tracker, filter it, choose Board, go back, forward and reload, Then each page keeps its place", async ({
   page,
   request,
