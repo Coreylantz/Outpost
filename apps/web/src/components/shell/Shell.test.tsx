@@ -49,7 +49,7 @@ it("Given the overview, When I open the job tracker, Then its heading has focus 
   await user.click(await screen.findByRole("link", { name: "Open job tracker" }));
   const heading = await screen.findByRole("heading", { level: 1, name: "Job tracker" });
   expect(heading).toHaveFocus();
-  expect(document.title).toBe("Job tracker · Outpost");
+  expect(document.title).toBe("Outpost");
   expect(screen.queryByText("Loading jobs…")).toBeNull();
   expect(screen.getByRole("button", { name: "Developer" })).toBeVisible();
 });
