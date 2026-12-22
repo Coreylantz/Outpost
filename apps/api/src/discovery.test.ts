@@ -46,7 +46,7 @@ const offer = {
   posted_at: "2026-12-01T00:00:00Z",
 };
 describe.runIf(databaseUrl)("saved discovery", () => {
-  if (!databaseUrl || new URL(databaseUrl).pathname !== "/job_hunter_test")
+  if (!databaseUrl || new URL(databaseUrl).pathname !== "/outpost_test")
     throw Error("test database required");
   const db = connect(databaseUrl);
   const api = request(createApp(db));

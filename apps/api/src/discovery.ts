@@ -119,7 +119,7 @@ export async function runDiscovery(
   if (!(await enabled(db, "FreeHire"))) return { error: "Enable FreeHire first." };
   return db.transaction(async (tx) => {
     const lock = await tx.execute(
-      sql`select pg_try_advisory_xact_lock(hashtext('job-hunter-run')) as acquired`,
+      sql`select pg_try_advisory_xact_lock(hashtext('outpost-run')) as acquired`,
     );
     if (!lock.rows.at(firstOffset)?.acquired) return { running: true };
     if (!scheduled) {
