@@ -1,6 +1,6 @@
 # Development
 
-Follow the [local setup](../README.md#run-locally) first. To try the tracker with two fictional jobs, run `pnpm db:seed`. Running it again preserves your edits.
+Follow the [setup instructions](../README.md#setup) first. The development servers have no authentication. Keep them on loopback. To try the tracker with two fictional jobs, run `pnpm db:seed`. Running it again preserves your edits.
 
 ## Local services
 
@@ -39,7 +39,7 @@ Run `pnpm format` to apply formatting. CI runs these checks on a clean PostgreSQ
 
 Run `pnpm hooks:install` once per clone if you want the Git hooks. They format and lint staged changes and check Conventional Commits. For code changes, [Ponytail](https://github.com/starquant/ponytail-skill/tree/14a0d79548d4de8fc2de95c1b94bb0de63a739d3/skills/ponytail) review requires an authenticated Codex CLI. It can send the staged patch to a hosted model and consume tokens. Keep private data out of patches.
 
-GitHub checks pushes and pull requests. Pull requests also run commitlint. Releases stay off until the repository variable `RELEASE_ENABLED` is set to `true`. After that, semantic-release evaluates each push to main that passes all checks. Use `fix` for patches, `feat` for minor changes and a breaking change marker for major changes. A release creates one tag and GitHub release for the workspace.
+GitHub checks pushes to `main` and pull requests. Pull requests also run commitlint. Releases stay off until the repository variable `RELEASE_ENABLED` is set to `true`. After that, semantic-release evaluates each push to main that passes all checks. Use `fix` for patches, `feat` for minor changes and a breaking change marker for major changes. A release creates one tag and GitHub release for the workspace.
 
 ## Inspect bundle and dependency sizes
 
