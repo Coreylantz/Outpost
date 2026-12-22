@@ -1,23 +1,76 @@
-# Job Hunter
+# Outpost
 
-Find jobs that fit, track your applications and know when to follow up.
+A personal workspace for your job search.
 
-## Setup
+Find roles that fit, track your applications and know when to follow up. Outpost keeps your job search organized from the first application to the offer.
 
-You’ll need Git, Node.js 26, pnpm 12.26.0 and Docker Compose with `--wait` support. Docker runs PostgreSQL 17.
+## Features
 
-Start Docker, then run these commands.
+- Discover jobs based on your preferences.
+- Track applications throughout the hiring process.
+- Keep notes, application history and follow-ups together.
+- Manage employer preferences and exclusions.
+- Schedule searches for new opportunities.
+
+## Getting started
+
+### Prerequisites
+
+- Git
+- [Node.js](https://nodejs.org/) 26
+- [pnpm](https://pnpm.io/) 12.26.0
+- [Docker](https://www.docker.com/) with Docker Compose and `--wait` support
+
+### Installation
+
+1. Clone the repository.
+
+   ```sh
+   git clone https://github.com/Coreylantz/Outpost.git
+   cd Outpost
+   ```
+
+2. Install dependencies.
+
+   ```sh
+   pnpm install --frozen-lockfile
+   ```
+
+3. Configure the environment.
+
+   ```sh
+   cp -n .env.example .env
+   ```
+
+4. Start Docker, then set up PostgreSQL 17.
+
+   ```sh
+   docker compose up -d --wait
+   pnpm db:migrate
+   ```
+
+### Run the app
+
+Start the API and web app in separate terminals from the repository root.
 
 ```sh
-git clone https://github.com/Coreylantz/Outpost.git
-cd Outpost
-pnpm install --frozen-lockfile
-cp -n .env.example .env
-docker compose up -d --wait
-pnpm db:migrate
 pnpm dev:api
 ```
 
-In a second terminal, run `pnpm dev:web` from the same directory. Open [Job Hunter](http://127.0.0.1:5173).
+```sh
+pnpm dev:web
+```
 
-[Development](docs/development.md) · [Privacy](docs/integrations.md) · [Discovery and API](docs/discovery.md) · [MIT license](LICENSE)
+Open [Outpost](http://127.0.0.1:5173).
+
+## Roadmap
+
+- [ ] Manage resume versions.
+- [ ] See how your experience matches a role.
+- [ ] Get reminders for interviews and follow-ups.
+- [ ] Review suggested answers before applying.
+- [ ] Connect an assistant through MCP.
+
+## License
+
+[MIT](LICENSE)

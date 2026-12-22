@@ -1,6 +1,6 @@
 # Ideas for later
 
-These are possibilities, outside the current [discovery plan](discovery.md).
+These ideas are outside the current [backlog](features/README.md).
 
 | Idea                                          | What it would help me do                                               |
 | --------------------------------------------- | ---------------------------------------------------------------------- |

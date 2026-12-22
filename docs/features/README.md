@@ -1,6 +1,6 @@
 # Feature backlog
 
-Use the [discovery plan](../discovery.md) and [employer plan](../employers.md) for delivery order and the [decision log](../decisions.md) for rationale. Tickets below are ordered by ID.
+Tickets are ordered by ID. See the [employer plan](../employers.md) for delivery order and the [decision log](../decisions.md) for rationale.
 
 - [JH-01 · Save a posting](JH-01-save-a-posting.md)
 - [JH-02 · Track applications](JH-02-track-applications.md)

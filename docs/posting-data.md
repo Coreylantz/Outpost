@@ -22,5 +22,3 @@ Counts measure field presence, not accuracy. A missing tag is unknown. Provider 
 ## One employer check
 
 One employer included variable pay in a lower range than the provider reported. Keep the source and what the range covers so I can compare base pay and total compensation fairly.
-
-See the [discovery plan](discovery.md) for how these findings affect recommendations.

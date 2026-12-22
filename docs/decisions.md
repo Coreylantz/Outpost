@@ -1,6 +1,6 @@
 # Decision log
 
-These choices guide the [discovery plan](discovery.md). The [feature tickets](features/README.md) show what works today. Keep older decisions for context when a choice changes.
+The [feature tickets](features/README.md) show what works today. Keep older decisions for context when a choice changes.
 
 ## Discovery and tracking
 
