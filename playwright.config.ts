@@ -21,7 +21,7 @@ export default defineConfig({
       env,
     },
     {
-      command: "pnpm --filter @job-hunter/web preview",
+      command: "pnpm --filter @outpost/web preview",
       url: baseURL,
       env,
     },

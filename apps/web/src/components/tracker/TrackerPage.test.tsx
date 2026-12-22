@@ -3,7 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, screen, cleanup } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { employerPage, jobsPath, manualEntryCode } from "@job-hunter/contracts";
+import { employerPage, jobsPath, manualEntryCode } from "@outpost/contracts";
 import { renderShell } from "../../test/renderApp";
 
 HTMLDialogElement.prototype.showModal = function () {

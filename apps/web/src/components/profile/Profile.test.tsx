@@ -2,7 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { exclusionsPath, preferencesPath } from "@job-hunter/contracts";
+import { exclusionsPath, preferencesPath } from "@outpost/contracts";
 import { profile, renderApp } from "../../test/renderApp";
 
 afterEach(() => {

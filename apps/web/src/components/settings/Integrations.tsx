@@ -1,12 +1,7 @@
 import { jsonHeaders } from "../../constants/http";
 import { useLoader } from "../../hooks/useLoader";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  integrations,
-  integrationsPath,
-  integration,
-  type Integrations,
-} from "@job-hunter/contracts";
+import { integrations, integrationsPath, integration, type Integrations } from "@outpost/contracts";
 
 const key = [integrationsPath];
 async function settings(init?: RequestInit) {

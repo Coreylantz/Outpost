@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { stages, type Job, type Stage } from "@job-hunter/contracts";
+import { stages, type Job, type Stage } from "@outpost/contracts";
 import "../../styles/board.css";
 
 type BoardProps = {

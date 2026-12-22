@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { stages } from "@job-hunter/contracts";
+import { stages } from "@outpost/contracts";
 import {
   lastSearched,
   matchesQuery,
@@ -63,7 +63,7 @@ export function Overview() {
               </>
             ) : (
               <>
-                <p>Tell Job Hunter which roles you want so it can find matches.</p>
+                <p>Tell Outpost which roles you want so it can find matches.</p>
                 <Link to="/profile">Set up your profile</Link>
               </>
             )

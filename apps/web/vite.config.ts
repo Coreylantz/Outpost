@@ -21,8 +21,8 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//],
       },
       manifest: {
-        name: "Job Hunter",
-        short_name: "Job Hunter",
+        name: "Outpost",
+        short_name: "Outpost",
         description: "Save and revisit job postings.",
         display: "standalone",
         start_url: "/",

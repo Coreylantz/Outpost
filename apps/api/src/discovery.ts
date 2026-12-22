@@ -5,7 +5,7 @@ import {
   type providers,
   type RunCounts,
   type Preferences,
-} from "@job-hunter/contracts";
+} from "@outpost/contracts";
 import {
   opportunities,
   and,
@@ -17,7 +17,7 @@ import {
   runs,
   sql,
   desc,
-} from "@job-hunter/database";
+} from "@outpost/database";
 import { employerChoices, findEmployer } from "./employer";
 import { lockedIndex, matches, remember, type Database } from "./opportunities";
 import { searchProvider, pageSize } from "./providers";

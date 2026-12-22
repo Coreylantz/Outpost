@@ -9,7 +9,7 @@ import {
   type Stage,
   type Job,
   type TrackingUpdate,
-} from "@job-hunter/contracts";
+} from "@outpost/contracts";
 import { jobsKey } from "../../api/jobs";
 import { jsonHeaders } from "../../constants/http";
 import { useLoader } from "../../hooks/useLoader";

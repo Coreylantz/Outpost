@@ -9,7 +9,7 @@ import {
   jobsPath,
   industriesPath,
   type EmployerView,
-} from "@job-hunter/contracts";
+} from "@outpost/contracts";
 import { renderApp, renderShell } from "../../test/renderApp";
 
 const source = "https://freehire.me/api/v1/companies/northwind?limit=1";

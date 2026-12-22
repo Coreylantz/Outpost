@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { employersPath } from "@job-hunter/contracts";
+import { employersPath } from "@outpost/contracts";
 
 const firstLetter = 0;
 

@@ -74,7 +74,7 @@ test("Given a disabled provider, When I enable it and save a new match, Then the
     const created = await request.post(importsPath, { data: posting });
     await expect(created).toBeOK();
     imported = (await created.json()).id;
-    await page.getByRole("link", { name: "Job Hunter home" }).click();
+    await page.getByRole("link", { name: "Outpost home" }).click();
     await page.getByRole("link", { name: "Review new matches" }).click();
     const found = page.getByRole("article", { name: posting.title });
     await expect(found).toContainText("You added this");

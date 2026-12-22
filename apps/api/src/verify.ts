@@ -1,5 +1,5 @@
-import { postingId, type Role } from "@job-hunter/contracts";
-import { and, eq, opportunities } from "@job-hunter/database";
+import { postingId, type Role } from "@outpost/contracts";
+import { and, eq, opportunities } from "@outpost/database";
 import { companyName } from "./employer";
 import { enabled } from "./discovery";
 import { readPage, isRecord } from "./providers";

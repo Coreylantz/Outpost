@@ -1,5 +1,5 @@
 import { load } from "cheerio";
-import { maxLabelLength, maxSkills, maxHighlights, type Posting } from "@job-hunter/contracts";
+import { maxLabelLength, maxSkills, maxHighlights, type Posting } from "@outpost/contracts";
 
 const start = 0;
 const summaryLength = 360;

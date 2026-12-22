@@ -2,7 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { integrationsPath } from "@job-hunter/contracts";
+import { integrationsPath } from "@outpost/contracts";
 import { renderApp } from "../../test/renderApp";
 
 afterEach(() => {
@@ -24,7 +24,7 @@ it("Given disabled providers, When I enable FreeHire, Then the server confirms t
     },
   });
   expect(screen.getByRole("heading", { name: "Settings" })).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Job Hunter home" })).toHaveAttribute("href", "/");
+  expect(screen.getByRole("link", { name: "Outpost home" })).toHaveAttribute("href", "/");
   expect(screen.getByRole("button", { name: "Menu" })).toBeVisible();
   await user.click(await screen.findByRole("switch", { name: "FreeHire" }));
   expect(await screen.findByRole("switch", { name: "FreeHire", checked: true })).toBeTruthy();

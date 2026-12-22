@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { maxCriteria as maxEntries, maxLabelLength } from "@job-hunter/contracts";
+import { maxCriteria as maxEntries, maxLabelLength } from "@outpost/contracts";
 
 const same = (a: string, b: string) => a.toLocaleLowerCase() === b.toLocaleLowerCase();
 

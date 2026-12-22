@@ -1,4 +1,4 @@
-import type { Posting } from "@job-hunter/contracts";
+import type { Posting } from "@outpost/contracts";
 
 export function PostingSummary({ item }: { item: Pick<Posting, "description" | "facts"> }) {
   const facts = item.facts;

@@ -7,7 +7,7 @@ import {
   manualEntryCode,
   type Job,
   type JobInput,
-} from "@job-hunter/contracts";
+} from "@outpost/contracts";
 import { jobsKey } from "../../api/jobs";
 import { httpStatus, jsonHeaders } from "../../constants/http";
 import { useLoader } from "../../hooks/useLoader";

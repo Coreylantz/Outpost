@@ -1,7 +1,7 @@
 import { Readable } from "node:stream";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
-import { connect } from "@job-hunter/database";
+import { connect } from "@outpost/database";
 import {
   employersPath as employers,
   industriesPath,
@@ -13,7 +13,7 @@ import {
   preferencesPath,
   runsPath as runs,
   type Role,
-} from "@job-hunter/contracts";
+} from "@outpost/contracts";
 import { createApp } from "./app";
 import { linkEmployers, relinkEmployer, resolveEmployer } from "./employer";
 

@@ -7,7 +7,7 @@ import {
   maxLabelLength,
   preferences,
   type Preferences,
-} from "@job-hunter/contracts";
+} from "@outpost/contracts";
 import { call, entries, exclusionsQuery, preferencesQuery } from "../../api/discovery";
 import { useLoader } from "../../hooks/useLoader";
 import { useSavePreferences } from "../../hooks/useSavePreferences";

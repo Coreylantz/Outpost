@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { preferences, preferencesPath, type Preferences } from "@job-hunter/contracts";
+import { preferences, preferencesPath, type Preferences } from "@outpost/contracts";
 import { call, preferencesQuery } from "../api/discovery";
 
 // Profile and Search both save the one preferences record.
