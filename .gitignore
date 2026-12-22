@@ -8,3 +8,17 @@ dist/
 playwright-report/
 test-results/
 .DS_Store
+
+# Local records, backups and credentials
+private/
+backups/
+*.log
+*.dump
+*.backup
+*.sql.gz
+/*.sql
+*.pem
+*.key
+*.p12
+*.pdf
+*.docx
