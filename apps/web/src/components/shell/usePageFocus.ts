@@ -9,11 +9,10 @@ export function usePageFocus() {
   const router = useRouter();
   useLayoutEffect(
     () =>
-      router.subscribe("onRendered", ({ fromLocation, toLocation, pathChanged }) => {
+      router.subscribe("onRendered", ({ fromLocation, pathChanged }) => {
         const heading = document.querySelector<HTMLElement>("main h1");
         if (!heading) return;
-        document.title =
-          toLocation.pathname === "/tracker" ? appName : heading.textContent + " · " + appName;
+        document.title = heading.textContent + " - " + appName;
         // A fresh load has no earlier page, so focus stays at the start for the skip link.
         if (!fromLocation || !pathChanged) return;
         heading.tabIndex = -1;
