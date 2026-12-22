@@ -1,6 +1,6 @@
 # What we learned from 20 postings
 
-On 2026-12-18 we checked the first 20 of 47 results for “Senior React Frontend Engineer Toronto” using [FreeHire](https://freehire.me/openapi.yaml). We limited the sample to senior frontend roles in Canada from employers and their hiring platforms. A Canadian match alone does not establish Toronto eligibility.
+On 2026-12-18 we checked the first 20 of 47 results using [FreeHire](https://freehire.me/openapi.yaml). We limited the sample to senior frontend roles in Canada from employers and their hiring platforms. A Canadian match alone does not establish Toronto eligibility.
 
 **The saved summary lost useful evidence.** Fourteen postings mentioned both React and TypeScript in their skill tags. Only three retained both after saving. A missing detail should stay unknown.
 
@@ -21,8 +21,6 @@ Counts measure field presence, not accuracy. A missing tag is unknown. Provider 
 
 ## One employer check
 
-The [OpenTable posting](https://job-boards.greenhouse.io/opentable/jobs/8769525002) and its [Greenhouse record](https://boards-api.greenhouse.io/v1/boards/opentable/jobs/8769525002?pay_transparency=true) supplied the board posting ID, requisition ID, destination, publication and update times. FreeHire supplied the skill tags and classifications. The [sample record](examples/opentable.json) illustrates the facts we want to keep.
-
-FreeHire reported CAD 145,000–165,000 per year. The employer’s written posting gave CAD 140,000–160,000 including variable pay. The difference matters when comparing base pay with total compensation. Keep the source and what the range covers.
+One employer included variable pay in a lower range than the provider reported. Keep the source and what the range covers so I can compare base pay and total compensation fairly.
 
 See the [discovery plan](discovery.md) for how these findings affect recommendations.

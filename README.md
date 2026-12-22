@@ -12,9 +12,17 @@ The app has no authentication. Keep it on loopback. The offline shell lets you r
 
 ## Search integrations
 
-Enable FreeHire in **Settings → Integrations**. Only free Canadian discovery is available. Direct controls public imports and employer checks. JSearch is disabled even if a key exists.
+Set your criteria in **Profile**. Use **Search** to review matches, run a search or change the schedule. Scheduled searches need PostgreSQL and the API running, even when the browser is closed.
 
-The app opens on an **Overview** of new matches, applications and the last search. Set the roles, locations, pay and excluded companies you want on **Profile**. **Search** lists new matches, runs the saved search early and holds keywords and the schedule. The [discovery backend](docs/discovery.md) also works without the browser. Keep PostgreSQL and `pnpm dev:api` running.
+### What leaves your computer
+
+Your local database holds your jobs, notes, resume labels and exclusions. Search providers never receive your notes, resume labels or exclusions. Dismissing a match keeps its record so it won’t be recommended again. The tracker puts your search text in the page address, which can appear in browser history.
+
+Choose sources in **Settings → Integrations**. See [integration safeguards](docs/integrations.md) for request limits. Turning a source off keeps saved records. With both sources off you can still enter jobs manually.
+
+- **Direct** starts on. Importing a URL contacts the posting site. Checking or opening a posting contacts the hiring platform and may contact the destination site. Pasting text alone stays local.
+- **FreeHire** starts off. Manual and scheduled searches send roles, keywords and seniority for Canadian jobs. Refreshing an employer can request its company record, a job and a logo from the image host. Viewing a saved profile uses the local copy.
+- **JSearch** is unavailable. Discovery uses free sources only. See [FreeHire’s terms for personal use](https://freehire.me/terms).
 
 ### Local API
 
@@ -31,7 +39,7 @@ Save the full profile with `PUT /api/discovery/preferences`. Read it with `GET` 
 }
 ```
 
-Preferred keywords raise a match’s rank. Use `requiredKeywords` or `excludedKeywords` for hard filters. Optional `workModes` and `minimumAnnualCad` filter known values. To rank by a criterion without requiring it, add a `preferred` object with any of `roles`, `seniority`, `locations`, `workModes` or `minimumAnnualCad`. FreeHire receives the requested roles, seniority and preferred keywords. Company exclusions stay local.
+Preferred keywords raise a match’s rank. Use `requiredKeywords` or `excludedKeywords` for hard filters. Optional `workModes` and `minimumAnnualCad` filter known values. To rank by a criterion without requiring it, add a `preferred` object with any of `roles`, `seniority`, `locations`, `workModes` or `minimumAnnualCad`.
 
 - `daily` runs at 8 am Toronto time. `twice` adds 4 pm. `paused` stops automatic runs. The API catches up the latest missed slot on restart.
 - [Run history](http://127.0.0.1:3001/api/discovery/runs) shows the last 50 attempts. POST an empty request to the same address to run early. Each run reads up to three pages of 20.
@@ -42,21 +50,11 @@ Preferred keywords raise a match’s rank. Use `requiredKeywords` or `excludedKe
 
 [Company exclusions](docs/features/JH-18-company-exclusions.md) apply to discovery. Existing records and deliberate imports remain available.
 
-## Development
-
 Use `GET /api/discover/exclusions` to list excluded companies. Send `PATCH /api/discover/exclusions` with `{"company":"Example Studio","excluded":true}` to exclude a company or `false` to restore it.
 
-Use Node 26 (see .nvmrc), pnpm pinned in package.json, Git and an authenticated Codex CLI.
+## Development
 
-```sh
-pnpm install --frozen-lockfile
-pnpm hooks:install
-pnpm lint
-```
-
-Hook setup is local to each clone. lint-staged formats supported files with Oxfmt and runs Oxlint on staged JS/TS. The pre-commit hook uses [Ponytail](https://github.com/starquant/ponytail-skill/tree/14a0d79548d4de8fc2de95c1b94bb0de63a739d3/skills/ponytail) for a read-only Codex review of staged source, styles, SQL and shell changes. The CLI receives the patch and skill, ignores user config and may send them to a hosted model, consuming tokens. Keep sensitive content out of patches. Review findings or CLI errors block the commit. Documentation alone skips model review.
-
-commitlint checks Conventional Commits locally and on pull requests. On GitHub, pushes to main that pass lint trigger semantic-release. Use fix for patches, feat for minor changes and a breaking change marker for major changes. One tag and GitHub release cover the workspace. No npm publication.
+Use Node 26, the pnpm version in package.json and Docker Compose. Run `pnpm install --frozen-lockfile` from the project root.
 
 ## Local database
 
@@ -72,9 +70,11 @@ Use the example credentials only for local development. Keep DATABASE_URL server
 
 ## Run locally
 
-Run `pnpm dev:api` and `pnpm dev:web` in separate terminals. The root `.env` sets `API_HOST` and `API_PORT` for the backend and `APP_ORIGIN` for the browser. Use a loopback HTTP origin with an explicit port and no trailing slash. Restart both servers after changes. Set `API_PORT=3002` if another worktree uses port 3001. The web app proxies relative `/api` links to that backend. Open [Job tracker](http://127.0.0.1:5173). To try installation or offline behaviour, replace the web dev server with `pnpm build` followed by `pnpm --filter @job-hunter/web preview` and open [the built app](http://127.0.0.1:4173).
+Run `pnpm dev:api` and `pnpm dev:web` in separate terminals. The root `.env` sets `API_HOST` and `API_PORT` for the backend and `APP_ORIGIN` for the browser. Use a loopback HTTP origin with an explicit port and no trailing slash. Restart both servers after changes. Set `API_PORT=3002` if another worktree uses port 3001. The web app proxies relative `/api` links to that backend. Open [Job Hunter](http://127.0.0.1:5173). To try installation or offline behaviour, replace the web dev server with `pnpm build` followed by `pnpm --filter @job-hunter/web preview` and open [the built app](http://127.0.0.1:4173).
 
-Optional `pnpm db:seed` inserts two real posting summaries from [Clio](https://www.clio.com/about/careers/job_posting-3-6783/) and [Atlassian](https://www.atlassian.com/company/careers/details/27184) into the Compose development database. Repeating it preserves existing rows. These are dated snapshots. Check availability on the employer site. To generate a migration after editing the schema, run `pnpm --filter @job-hunter/database exec drizzle-kit generate --dialect postgresql --schema ./schema.ts`, review the SQL and commit the migration.
+Optional `pnpm db:seed` adds two fictional jobs to the development database. Running it again preserves your edits.
+
+To generate a migration after editing the schema, run `pnpm --filter @job-hunter/database exec drizzle-kit generate --dialect postgresql --schema ./schema.ts`, review the SQL and commit the migration.
 
 ## Verify changes
 
@@ -99,8 +99,11 @@ pnpm e2e
 
 Run `pnpm format` to apply formatting. CI runs these checks on a clean PostgreSQL service. Dependabot checks packages and GitHub Actions weekly. Supplement axe checks with keyboard, zoom and VoiceOver testing.
 
-- Track a mobile performance baseline on the dashboard. Target LCP ≤ 2.5 s, INP ≤ 200 ms and CLS ≤ 0.1. Use Lighthouse CI for lab regressions and measure interactions separately.
-- Connect SonarQube when a server and coverage reports are available. Gate new code on maintainability, duplication and coverage.
+### Commits and releases
+
+Run `pnpm hooks:install` once per clone if you want the Git hooks. They format and lint staged changes and check Conventional Commits. For code changes, [Ponytail](https://github.com/starquant/ponytail-skill/tree/14a0d79548d4de8fc2de95c1b94bb0de63a739d3/skills/ponytail) review requires an authenticated Codex CLI. It can send the staged patch to a hosted model and consume tokens. Keep private data out of patches.
+
+GitHub checks pushes and pull requests. Pull requests also run commitlint. Releases stay off until the repository variable `RELEASE_ENABLED` is set to `true`. After that, semantic-release evaluates each push to main that passes all checks. Use `fix` for patches, `feat` for minor changes and a breaking change marker for major changes. A release creates one tag and GitHub release for the workspace.
 
 ### Inspect bundle and dependency sizes
 

@@ -2,7 +2,7 @@
 
 I want to spend my time reviewing relevant jobs. Job Hunter should find them for free, remember what I’ve already considered and let me decide when to apply.
 
-The [local API](../README.md#local-api) supports saved discovery, [company exclusions](features/JH-18-company-exclusions.md), scheduling and review. The dashboard still uses its earlier controls. The computer, API and database must be available to search.
+The [local API](../README.md#local-api) supports saved discovery, [company exclusions](features/JH-18-company-exclusions.md), scheduling and review. The computer, API and database must be available to search.
 
 FreeHire supplies candidates from employers and hiring platforms. Job Hunter checks individual destinations on request. Greenhouse, Lever and Ashby are supported. Other matches remain readable locally. A changed title, translation or new posting ID can still make a repost hard to recognize.
 

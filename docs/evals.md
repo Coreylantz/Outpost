@@ -16,7 +16,7 @@ Before scheduling searches, compare a sample of real matches with the employersâ
 
 ## Local check on 2026-12-18
 
-The scheduled run fetched 55 records. It found 33 new matches, recognized three repeats, filtered 18 and held one possible repost. The immediate manual repeat found zero new matches. Six of eight sampled links verified on the first check. One became uncertain on a later check, so the app withheld its link. OpenTable opened through the employerâ€™s Greenhouse board. These counts describe one sample and do not establish availability for every match.
+The scheduled run fetched 55 records. It found 33 new matches, recognized three repeats, filtered 18 and held one possible repost. The immediate manual repeat found zero new matches. Six of eight sampled links verified on the first check. One became uncertain on a later check, so the app withheld its link. These counts describe one sample and do not establish availability for every match.
 
 ## If we consider AI later
 
