@@ -8,6 +8,8 @@ import { createAppRouter } from "../router";
 
 // Loads the route before rendering, so the page is there on the first render.
 export async function renderShell() {
+  // jsdom has no scrolling. Playwright checks scroll restoration.
+  vi.stubGlobal("scrollTo", vi.fn());
   const router = createAppRouter();
   await router.load();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
