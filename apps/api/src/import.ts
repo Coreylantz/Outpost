@@ -6,7 +6,7 @@ import { get as httpsGet } from "node:https";
 import { isIP } from "node:net";
 import ipaddr from "ipaddr.js";
 import { load } from "cheerio";
-import { posting, siteDomain, type Posting, type Role } from "@job-hunter/contracts";
+import { posting, siteDomain, type Posting, type Role } from "@outpost/contracts";
 
 const maxBytes = 2_000_000;
 const timeoutMs = 8000;

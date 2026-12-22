@@ -1,7 +1,7 @@
 import { useLayoutEffect } from "react";
 import { useRouter } from "@tanstack/react-router";
 
-const appName = "Job Hunter";
+const appName = "Outpost";
 
 // Each page's h1 names it. After moving to another page, focus the heading so
 // screen readers announce the new page and keyboard users start from the top.

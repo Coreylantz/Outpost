@@ -5,8 +5,8 @@ import {
   noOverrides,
   postingId,
   preferenceUpdate,
-} from "@job-hunter/contracts";
-import { employers, eq, excludedCompanies, industries } from "@job-hunter/database";
+} from "@outpost/contracts";
+import { employers, eq, excludedCompanies, industries } from "@outpost/database";
 import { enabled } from "./discovery";
 import { employerProfile, parseAlias, refreshEmployer } from "./employer";
 import { employerLookups } from "./providers";

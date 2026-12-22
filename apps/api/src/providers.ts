@@ -8,7 +8,7 @@ import {
   type providers,
   type Role,
   type Preferences,
-} from "@job-hunter/contracts";
+} from "@outpost/contracts";
 
 // Bound each page, including decoded response bytes.
 export const pageSize = 20;

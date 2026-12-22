@@ -1,10 +1,10 @@
 {
-  "name": "@job-hunter/database",
+  "name": "@outpost/database",
   "private": true,
   "type": "module",
   "exports": "./index.ts",
   "dependencies": {
-    "@job-hunter/contracts": "workspace:*",
+    "@outpost/contracts": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "pg": "^8.23.1"
   },

@@ -1,7 +1,7 @@
 import { indexExistingJobs } from "./opportunities";
 import { afterAll, afterEach, describe, it, vi, expect } from "vitest";
 import request from "supertest";
-import { connect } from "@job-hunter/database";
+import { connect } from "@outpost/database";
 import { dueSlot, runDiscovery } from "./discovery";
 import { createApp } from "./app";
 import {
@@ -12,7 +12,7 @@ import {
   runsPath as runs,
   importsPath as imports,
   opportunitiesPath as opportunities,
-} from "@job-hunter/contracts";
+} from "@outpost/contracts";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 const single = 1,

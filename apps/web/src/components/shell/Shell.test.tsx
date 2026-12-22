@@ -2,7 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { jobsPath, opportunitiesPath, preferencesPath, runsPath } from "@job-hunter/contracts";
+import { jobsPath, opportunitiesPath, preferencesPath, runsPath } from "@outpost/contracts";
 import { profile, renderApp } from "../../test/renderApp";
 
 afterEach(() => {
@@ -49,7 +49,7 @@ it("Given the overview, When I open the job tracker, Then its heading has focus 
   await user.click(await screen.findByRole("link", { name: "Open job tracker" }));
   const heading = await screen.findByRole("heading", { level: 1, name: "Job tracker" });
   expect(heading).toHaveFocus();
-  expect(document.title).toBe("Job tracker · Job Hunter");
+  expect(document.title).toBe("Job tracker · Outpost");
   expect(screen.queryByText("Loading jobs…")).toBeNull();
   expect(screen.getByRole("button", { name: "Developer" })).toBeVisible();
 });
@@ -66,5 +66,5 @@ it("Given an unknown address, When it opens, Then Page not found offers a way ho
   await renderApp("/nowhere", {});
   expect(screen.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
   expect(screen.getByRole("link", { name: "Go to the overview" })).toHaveAttribute("href", "/");
-  expect(document.title).toBe("Page not found · Job Hunter");
+  expect(document.title).toBe("Page not found · Outpost");
 });

@@ -1,10 +1,10 @@
 {
-  "name": "@job-hunter/api",
+  "name": "@outpost/api",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@job-hunter/contracts": "workspace:*",
-    "@job-hunter/database": "workspace:*",
+    "@outpost/contracts": "workspace:*",
+    "@outpost/database": "workspace:*",
     "cheerio": "^1.2.0",
     "express": "^5.3.0",
     "ipaddr.js": "^2.5.0"

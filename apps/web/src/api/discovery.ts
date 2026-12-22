@@ -12,7 +12,7 @@ import {
   type Opportunity,
   type Preferences,
   type Run,
-} from "@job-hunter/contracts";
+} from "@outpost/contracts";
 import { jsonHeaders } from "../constants/http";
 
 export async function call<T>(

@@ -7,7 +7,7 @@ import {
   type EmployerProfile,
   type Role,
   type Sourced,
-} from "@job-hunter/contracts";
+} from "@outpost/contracts";
 import {
   and,
   arrayContains,
@@ -23,7 +23,7 @@ import {
   opportunities,
   or,
   sql,
-} from "@job-hunter/database";
+} from "@outpost/database";
 import type { Database } from "./opportunities";
 const first = 0;
 import { download } from "./import";

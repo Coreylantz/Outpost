@@ -246,10 +246,10 @@ importers:
 
   apps/api:
     dependencies:
-      '@job-hunter/contracts':
+      '@outpost/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@job-hunter/database':
+      '@outpost/database':
         specifier: workspace:*
         version: link:../../packages/database
       cheerio:
@@ -274,7 +274,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@job-hunter/contracts':
+      '@outpost/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
       '@tanstack/react-query':
@@ -341,7 +341,7 @@ importers:
 
   packages/database:
     dependencies:
-      '@job-hunter/contracts':
+      '@outpost/contracts':
         specifier: workspace:*
         version: link:../contracts
       drizzle-orm:

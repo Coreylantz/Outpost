@@ -15,7 +15,7 @@ import {
   type Opportunity,
   type Preferences,
   type Review,
-} from "@job-hunter/contracts";
+} from "@outpost/contracts";
 import {
   call,
   entries,
@@ -212,7 +212,7 @@ export function Search() {
         </div>
       ) : queries.some((query) => query.isPending) ? null : !profile.data ? (
         <div className="empty">
-          <h2>Tell Job Hunter what you want</h2>
+          <h2>Tell Outpost what you want</h2>
           <p>Add the roles you want to your profile before searching.</p>
           <Link className="button primary" to="/profile">
             Set up your profile

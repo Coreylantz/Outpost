@@ -9,8 +9,8 @@ import {
   job,
   jobsPath,
   manualEntryCode,
-} from "@job-hunter/contracts";
-import { connect } from "@job-hunter/database";
+} from "@outpost/contracts";
+import { connect } from "@outpost/database";
 import { createApp } from "./app";
 
 const search = vi.hoisted(() => vi.fn());

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { vi } from "vitest";
-import type { Opportunity, Preferences, Run } from "@job-hunter/contracts";
+import type { Opportunity, Preferences, Run } from "@outpost/contracts";
 import { RouterProvider } from "@tanstack/react-router";
 import { createAppRouter } from "../router";
 

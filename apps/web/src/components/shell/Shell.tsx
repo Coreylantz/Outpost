@@ -18,9 +18,9 @@ export function Shell() {
       </a>
       <header>
         <div className="wrap row">
-          <Link className="brand" to="/" aria-label="Job Hunter home">
+          <Link className="brand" to="/" aria-label="Outpost home">
             <img src="/icon.svg" alt="" width="35" height="35" />
-            Job Hunter
+            Outpost
           </Link>
           <button className="icon" aria-label="Dark mode" aria-pressed={dark} onClick={toggle}>
             <svg

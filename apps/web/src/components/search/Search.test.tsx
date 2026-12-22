@@ -8,7 +8,7 @@ import {
   opportunitiesPath,
   preferencesPath,
   runsPath,
-} from "@job-hunter/contracts";
+} from "@outpost/contracts";
 import { match, profile, renderApp, searchRun } from "../../test/renderApp";
 
 afterEach(() => {

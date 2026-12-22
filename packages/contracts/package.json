@@ -1,5 +1,5 @@
 {
-  "name": "@job-hunter/contracts",
+  "name": "@outpost/contracts",
   "private": true,
   "type": "module",
   "exports": "./index.ts",

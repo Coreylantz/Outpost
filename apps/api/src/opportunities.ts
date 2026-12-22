@@ -1,4 +1,4 @@
-import { normalizeUrl, type Preferences, type Role, type RunCounts } from "@job-hunter/contracts";
+import { normalizeUrl, type Preferences, type Role, type RunCounts } from "@outpost/contracts";
 import {
   or,
   inArray,
@@ -9,7 +9,7 @@ import {
   opportunities,
   sql,
   type connect,
-} from "@job-hunter/database";
+} from "@outpost/database";
 import { companyName, relinkEmployer, type Lookup } from "./employer";
 import { normalize } from "./normalize";
 import { fingerprint } from "./providers";

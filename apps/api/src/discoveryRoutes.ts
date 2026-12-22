@@ -18,8 +18,8 @@ import {
   type Choice,
   type Preferences,
   type Role,
-} from "@job-hunter/contracts";
-import { and, inArray, desc, eq, opportunities, runs } from "@job-hunter/database";
+} from "@outpost/contracts";
+import { and, inArray, desc, eq, opportunities, runs } from "@outpost/database";
 import { profile, saveProfile, enabled, runDiscovery } from "./discovery";
 import { employerChoices } from "./employer";
 import { importPosting } from "./import";

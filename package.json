@@ -1,5 +1,5 @@
 {
-  "name": "job-hunter",
+  "name": "outpost",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,10 +11,10 @@
     "typecheck": "tsc",
     "test": "vitest run",
     "e2e": "playwright test",
-    "build": "pnpm --filter @job-hunter/web build",
-    "size:bundle": "pnpm --filter @job-hunter/web build:analyze",
+    "build": "pnpm --filter @outpost/web build",
+    "size:bundle": "pnpm --filter @outpost/web build:analyze",
     "size:modules": "node-modules-inspector --host 127.0.0.1",
-    "dev:web": "pnpm --filter @job-hunter/web dev",
+    "dev:web": "pnpm --filter @outpost/web dev",
     "dev:api": "tsx --env-file-if-exists=.env apps/api/src/server.ts",
     "db:migrate": "tsx --env-file-if-exists=.env packages/database/migrate.ts",
     "db:seed": "docker compose exec -T db psql -v ON_ERROR_STOP=1 -U job_hunter -d job_hunter < packages/database/seed.sql"

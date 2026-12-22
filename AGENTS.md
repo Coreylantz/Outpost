@@ -1,4 +1,4 @@
-# Job Hunter
+# Outpost
 
 Help one person discover work, track applications and decide what to do next.
 Read [decisions](docs/decisions.md) and the relevant [ticket](docs/features/README.md).

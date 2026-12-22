@@ -40,7 +40,7 @@ test("Given a scrolled profile, When I open the tracker, filter it, choose Board
       .getByRole("link", { name: "Job tracker" })
       .click();
     await expect(page.getByRole("heading", { level: 1, name: "Job tracker" })).toBeFocused();
-    await expect(page).toHaveTitle("Job tracker · Job Hunter");
+    await expect(page).toHaveTitle("Job tracker · Outpost");
     expect(await scrollY()).toBe(top);
     await searchBox.pressSequentially(title);
     await board.click();

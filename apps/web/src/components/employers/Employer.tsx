@@ -8,7 +8,7 @@ import {
   type Choice,
   type EmployerView,
   type Sourced,
-} from "@job-hunter/contracts";
+} from "@outpost/contracts";
 import { jsonHeaders } from "../../constants/http";
 import { useLoader } from "../../hooks/useLoader";
 import { EmployerMark } from "../common/EmployerMark";
@@ -101,7 +101,7 @@ export function EmployerPage({ id }: { id: string }) {
   });
   const name = query.data?.name;
   useEffect(() => {
-    if (name) document.title = name + " · Job Hunter";
+    if (name) document.title = name + " · Outpost";
   }, [name]);
   const loading = useLoader(query.isLoading);
   const refreshing = useLoader(refresh.isPending);

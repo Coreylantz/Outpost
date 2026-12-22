@@ -6,7 +6,7 @@ import type {
   Preferences,
   Role,
   RunCounts,
-} from "@job-hunter/contracts";
+} from "@outpost/contracts";
 import {
   boolean,
   date,

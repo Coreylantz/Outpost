@@ -2,7 +2,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { job } from "@job-hunter/contracts";
+import { job } from "@outpost/contracts";
 import { Board } from "./Board";
 
 const saved = job.parse({

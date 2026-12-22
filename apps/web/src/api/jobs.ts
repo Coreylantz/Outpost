@@ -1,4 +1,4 @@
-import { job, jobsPath } from "@job-hunter/contracts";
+import { job, jobsPath } from "@outpost/contracts";
 
 export const jobsKey = [jobsPath];
 export const jobsQuery = {

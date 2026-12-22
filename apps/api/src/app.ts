@@ -21,7 +21,7 @@ import {
   jobInput,
   manualEntryCode,
   trackingUpdate,
-} from "@job-hunter/contracts";
+} from "@outpost/contracts";
 import {
   and,
   employers,
@@ -32,7 +32,7 @@ import {
   desc,
   eq,
   type connect,
-} from "@job-hunter/database";
+} from "@outpost/database";
 import { importPosting } from "./import";
 
 import { discoveryRoutes } from "./discoveryRoutes";
