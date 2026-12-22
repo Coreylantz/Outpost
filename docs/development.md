@@ -33,6 +33,12 @@ Run `pnpm format:check`, `pnpm lint` and `pnpm typecheck` before pushing. Check 
 
 Optional Git hooks (`pnpm hooks:install`) can send staged code to a hosted Codex model for review. Keep sensitive data out of commits.
 
+## Dependency updates
+
+Routine updates wait seven days. Dependabot can propose security fixes sooner, but pnpm still checks the release age. For an urgent fix, review the release and add only the exact package version to `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`. Remove the exception once the version is seven days old.
+
+Dependabot npm patches and minor updates can merge after CI and dependency review pass. Review major versions and GitHub Actions updates manually. If a check fails because a release is too new, rerun it after the waiting period.
+
 ## Commits and releases
 
 Use Conventional Commits. GitHub checks pull requests and pushes to `main`. Releases stay off unless `RELEASE_ENABLED` is set to `true`. When enabled, semantic-release determines the next version from commits that pass CI on `main`.

@@ -1,6 +1,51 @@
 packages:
   - apps/*
   - packages/*
+# Seven days in minutes, matching Dependabot.
+minimumReleaseAge: 10080
+# Existing lockfile only. Remove after 2026-12-29.
+minimumReleaseAgeExclude:
+  - "@modelcontextprotocol/client@2.6.0"
+  - "@modelcontextprotocol/core@2.6.0"
+  - "@modelcontextprotocol/server@2.6.0"
+  - "@rolldown/binding-android-arm-eabi@1.5.1"
+  - "@rolldown/binding-android-arm64@1.5.1"
+  - "@rolldown/binding-darwin-arm64@1.5.1"
+  - "@rolldown/binding-darwin-x64@1.5.1"
+  - "@rolldown/binding-freebsd-x64@1.5.1"
+  - "@rolldown/binding-linux-arm-gnueabihf@1.5.1"
+  - "@rolldown/binding-linux-arm64-gnu@1.5.1"
+  - "@rolldown/binding-linux-arm64-musl@1.5.1"
+  - "@rolldown/binding-linux-ppc64-gnu@1.5.1"
+  - "@rolldown/binding-linux-s390x-gnu@1.5.1"
+  - "@rolldown/binding-linux-x64-gnu@1.5.1"
+  - "@rolldown/binding-linux-x64-musl@1.5.1"
+  - "@rolldown/binding-openharmony-arm64@1.5.1"
+  - "@rolldown/binding-wasm32-wasi@1.5.1"
+  - "@rolldown/binding-win32-arm64-msvc@1.5.1"
+  - "@rolldown/binding-win32-x64-msvc@1.5.1"
+  - "@tanstack/devtools-event-client@0.5.2"
+  - "@tanstack/devtools@0.17.2"
+  - "@tanstack/query-core@5.108.8"
+  - "@tanstack/query-devtools@5.108.8"
+  - "@tanstack/react-devtools@0.10.17"
+  - "@tanstack/react-query-devtools@5.108.8"
+  - "@tanstack/react-query@5.108.8"
+  - "@tanstack/solid-virtual@3.14.3"
+  - "@tanstack/virtual-core@3.22.1"
+  - "@types/express-serve-static-core@5.1.5"
+  - "ansis@4.6.0"
+  - "brace-expansion@5.1.5"
+  - "electron-to-chromium@1.5.509"
+  - "h3@2.1.2"
+  - "is-core-module@2.19.0"
+  - "isbot@5.2.6"
+  - "rolldown@1.5.1"
+  - "srvx@1.0.11"
+  - "tldts-core@7.6.9"
+  - "tldts@7.6.9"
+  - "ws@8.23.3"
+  - "yargs-parser@22.0.1"
 allowBuilds:
   esbuild: true
 patchedDependencies:
