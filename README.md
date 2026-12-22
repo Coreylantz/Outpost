@@ -47,7 +47,7 @@ Find roles that fit, track your applications and know when to follow up. Outpost
    cp -n .env.example .env
    ```
 
-4. Start Docker, then set up PostgreSQL 17. If you already have a Job Hunter database, follow the [database upgrade](docs/development.md#upgrade-an-existing-database) first.
+4. Start Docker, then set up PostgreSQL 17.
 
    ```sh
    docker compose up -d --wait
