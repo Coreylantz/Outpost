@@ -24,7 +24,7 @@ Find roles that fit, track your applications and know when to follow up. Outpost
 - Git
 - [Node.js](https://nodejs.org/) 26
 - [pnpm](https://pnpm.io/) 12.26.0
-- [Docker](https://www.docker.com/) with Docker Compose and `--wait` support
+- [Docker](https://www.docker.com/) with Docker Compose
 
 ### Installation
 
@@ -38,7 +38,7 @@ Find roles that fit, track your applications and know when to follow up. Outpost
 2. Install dependencies.
 
    ```sh
-   pnpm install --frozen-lockfile
+   pnpm install
    ```
 
 3. Configure the environment.
