@@ -4,6 +4,11 @@ A personal workspace for your job search.
 
 Find roles that fit, track your applications and know when to follow up. Outpost keeps your job search organized from the first application to the offer.
 
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB)
+![Express](https://img.shields.io/badge/Express-000000?style=flat-square&logo=express&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+
 ## Features
 
 - Discover jobs based on your preferences.
