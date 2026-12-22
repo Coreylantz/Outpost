@@ -5,3 +5,7 @@ allowBuilds:
   esbuild: true
 patchedDependencies:
   node-modules-tools@2.7.0: patches/node-modules-tools@2.7.0.patch
+# Remove when Cheerio and its adapters accept the patched parsers.
+overrides:
+  parse5@7.3.0: 8.1.1
+  css-what@6.2.2: 8.1.0
