@@ -9,7 +9,7 @@ Run `pnpm db:seed` to try Outpost with two fictional jobs. Running it again pres
 Create a separate test database and install Chromium once.
 
 ```sh
-docker compose exec -T db createdb -U job_hunter job_hunter_test
+docker compose exec -T db createdb -U outpost outpost_test
 pnpm exec playwright install chromium
 ```
 

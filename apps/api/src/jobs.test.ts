@@ -45,7 +45,7 @@ vi.mock("node:https", () => ({
 
 describe.runIf(databaseUrl)("job persistence", () => {
   if (!databaseUrl) return;
-  if (new URL(databaseUrl).pathname !== "/job_hunter_test") throw Error("Use job_hunter_test");
+  if (new URL(databaseUrl).pathname !== "/outpost_test") throw Error("Use outpost_test");
   const db = connect(databaseUrl);
   const api = request(createApp(db));
   afterAll(async () => {

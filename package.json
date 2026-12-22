@@ -17,7 +17,7 @@
     "dev:web": "pnpm --filter @outpost/web dev",
     "dev:api": "tsx --env-file-if-exists=.env apps/api/src/server.ts",
     "db:migrate": "tsx --env-file-if-exists=.env packages/database/migrate.ts",
-    "db:seed": "docker compose exec -T db psql -v ON_ERROR_STOP=1 -U job_hunter -d job_hunter < packages/database/seed.sql"
+    "db:seed": "docker compose exec -T db psql -v ON_ERROR_STOP=1 -U outpost -d outpost < packages/database/seed.sql"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

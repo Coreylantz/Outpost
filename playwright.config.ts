@@ -3,8 +3,8 @@ import { defineConfig } from "@playwright/test";
 import { jobsPath } from "./packages/contracts/index";
 
 const database = process.env.TEST_DATABASE_URL;
-if (!database || new URL(database).pathname !== "/job_hunter_test") {
-  throw new Error("Set TEST_DATABASE_URL to the dedicated job_hunter_test database.");
+if (!database || new URL(database).pathname !== "/outpost_test") {
+  throw new Error("Set TEST_DATABASE_URL to the dedicated outpost_test database.");
 }
 // Its own API port keeps the suite and its test database apart from a running dev API.
 const e2eApiPort = "3101";

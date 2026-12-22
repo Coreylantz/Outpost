@@ -127,7 +127,7 @@ export async function lockedIndex(
   mode: "tracker" | "discovery" = "discovery",
 ) {
   // Serialize identity decisions across imports, saves and scheduled runs.
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('job-hunter-index'))`);
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('outpost-index'))`);
   const byKey = new Map<string, Set<Opportunity>>();
   const keysFor = (row: Opportunity) =>
     mode === "tracker"
