@@ -17,7 +17,7 @@
   },
   "devDependencies": {
     "@tanstack/react-devtools": "^0.10.17",
-    "@tanstack/react-query-devtools": "^5.108.8",
+    "@tanstack/react-query-devtools": "^5.108.9",
     "@tanstack/react-router-devtools": "^1.167.5",
     "@tanstack/router-plugin": "^1.170.1",
     "@testing-library/jest-dom": "^8.0.0",
