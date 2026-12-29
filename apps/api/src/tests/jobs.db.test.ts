@@ -16,7 +16,7 @@ import { createApp } from "../app";
 const search = vi.hoisted(() => vi.fn());
 vi.mock(import("../integrations/freeHire"), async (original) => ({
   ...(await original()),
-  searchProvider: search,
+  searchFreeHire: search,
 }));
 const databaseUrl = process.env.TEST_DATABASE_URL;
 const invalid = 400;
@@ -166,6 +166,23 @@ describe.runIf(databaseUrl)("job persistence", () => {
     FreeHire: { enabled: false, setupComplete: true },
     JSearch: { enabled: false, setupComplete: false },
   };
+
+  it("rejects a paid provider override without contacting it even with a key", async () => {
+    const fetcher = vi.fn();
+    vi.stubGlobal("fetch", fetcher);
+    vi.stubEnv("JSEARCH_API_KEY", "fixture");
+    try {
+      await api
+        .post(discoveryPath)
+        .send({ provider: "JSearch", query: "Developer" })
+        .expect(invalid);
+      expect(fetcher).not.toHaveBeenCalled();
+      expect(search).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
 
   it("rejects paid discovery even when configured", async () => {
     vi.stubEnv("JSEARCH_API_KEY", "fixture");

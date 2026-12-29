@@ -2,7 +2,6 @@ import {
   intermediary,
   postingId,
   posting,
-  type DiscoveryQuery,
   type providers,
   type Role,
   type Preferences,
@@ -104,15 +103,16 @@ export const employerLookups: Partial<
 // A mixed or free-form profile must keep the full text search.
 const freeHireCategories = new Set(["frontend", "backend", "fullstack", "mobile", "devops"]);
 const employerSources = ["ats", "company"];
-type ProviderSearch = DiscoveryQuery & {
-  provider: (typeof providers)[number];
+
+type FreeHireSearch = {
+  query: string;
   profile: Pick<Preferences, "roles" | "seniority">;
   offset?: number;
 };
 
-export async function searchProvider({ provider, query, profile, offset }: ProviderSearch) {
-  if (provider !== "FreeHire") throw Error(unavailable);
-  const url = new URL("https://freehire.me/api/v1/agent/jobs/search");
+export async function searchFreeHire({ query, profile, offset }: FreeHireSearch) {
+  const provider = "FreeHire";
+  const url = new URL("agent/jobs/search", freeHireApi);
   url.search = new URLSearchParams({
     q: query,
     countries: "CA",

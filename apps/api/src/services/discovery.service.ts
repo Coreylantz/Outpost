@@ -9,7 +9,7 @@ import {
 import { matches } from "../domain/jobMatching";
 import { normalize, fingerprint } from "../domain/postingNormalization";
 import { minuteMs, dueSlot } from "../domain/scheduling";
-import { pageSize, searchProvider } from "../integrations/freeHire";
+import { pageSize, searchFreeHire } from "../integrations/freeHire";
 import { importPosting } from "../integrations/postingImporter";
 import {
   storePreferences,
@@ -74,8 +74,7 @@ export async function runDiscovery(
     try {
       for (let offset = firstOffset; offset < maxPages * pageSize; offset += pageSize) {
         if (!(await enabled(tx, "FreeHire"))) throw Error("Disabled");
-        const page = await searchProvider({
-          provider: "FreeHire",
+        const page = await searchFreeHire({
           query,
           profile: criteria,
           offset,

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { searchProvider } from "./freeHire";
+import { searchFreeHire } from "./freeHire";
 const profile = { roles: ["frontend"], seniority: ["senior"] };
 const query = "Developer in Toronto";
 const example = {
@@ -26,7 +26,7 @@ it("normalizes FreeHire links, detects closure, excludes unsafe rows and sends n
     }),
   );
   vi.stubGlobal("fetch", fetcher);
-  expect((await searchProvider({ provider: "FreeHire", query, profile })).roles).toMatchObject([
+  expect((await searchFreeHire({ query, profile })).roles).toMatchObject([
     { ...example, source: "FreeHire" },
     { ...example, source: "FreeHire" },
     { closed: true },
@@ -34,25 +34,17 @@ it("normalizes FreeHire links, detects closure, excludes unsafe rows and sends n
   const [call] = fetcher.mock.calls;
   const [url, options] = call!;
   expect(url.origin).toBe("https://freehire.me");
+  expect(url.pathname).toBe("/api/v1/agent/jobs/search");
   expect(url.searchParams.get("countries")).toBe("CA");
   expect(options.redirect).toBe("error");
   expect(JSON.stringify(options.headers)).not.toContain("test-key");
-});
-it("never contacts a paid provider even with a key", async () => {
-  const fetcher = vi.fn();
-  vi.stubGlobal("fetch", fetcher);
-  vi.stubEnv("JSEARCH_API_KEY", "test-key");
-  await expect(searchProvider({ provider: "JSearch", query, profile })).rejects.toThrow();
-  expect(fetcher).not.toHaveBeenCalled();
 });
 it.each([
   ["oversized page", Response.json({ data: [] }, { headers: { "content-length": "99999999" } })],
   ["rate limit", new Response("provider details", { status: 429 })],
 ] as const)("rejects a provider %s without returning its body", async (_, response) => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
-  await expect(searchProvider({ provider: "FreeHire", query, profile })).rejects.toThrow(
-    "Search unavailable",
-  );
+  await expect(searchFreeHire({ query, profile })).rejects.toThrow("Search unavailable");
 });
 it("maps employer IDs, skills and requirements without returning raw text", async () => {
   const row = {
@@ -68,7 +60,7 @@ it("maps employer IDs, skills and requirements without returning raw text", asyn
     description: "Build tools.\nBenefits\nUnrelated text",
   };
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ data: [row] })));
-  expect((await searchProvider({ provider: "FreeHire", query, profile })).roles).toMatchObject([
+  expect((await searchFreeHire({ query, profile })).roles).toMatchObject([
     {
       url: "https://www.atlassian.com/company/careers/details/27184",
       description: "Build tools.",
@@ -89,9 +81,7 @@ it("uses the employer posting for a verified requisition and Workday for other r
     apply_url: "https://freehire.me/go/" + slug,
   }));
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ data: rows })));
-  expect(
-    (await searchProvider({ provider: "FreeHire", query, profile })).roles.map((item) => item.url),
-  ).toEqual([
+  expect((await searchFreeHire({ query, profile })).roles.map((item) => item.url)).toEqual([
     "https://www.clio.com/about/careers/job_posting-3-6783/",
     "https://clio.wd3.myworkdayjobs.com/ClioCareerSite/job/Toronto/Developer_REQ-123",
   ]);
@@ -103,7 +93,7 @@ it("recognizes marked headings and wrapped bullets in a provider description", a
     "fetch",
     vi.fn().mockResolvedValue(Response.json({ data: [{ ...example, description }] })),
   );
-  expect((await searchProvider({ provider: "FreeHire", query, profile })).roles).toMatchObject([
+  expect((await searchFreeHire({ query, profile })).roles).toMatchObject([
     {
       description: "Build tools.",
       facts: { responsibilities: ["Review code with teammates"], requirements: ["TypeScript"] },
@@ -128,7 +118,7 @@ it("builds the employer board URL from a Greenhouse requisition", async () => {
       }),
     ),
   );
-  expect((await searchProvider({ provider: "FreeHire", query, profile })).roles).toMatchObject([
+  expect((await searchFreeHire({ query, profile })).roles).toMatchObject([
     { url: "https://job-boards.greenhouse.io/studio/jobs/12345" },
   ]);
 });
@@ -140,6 +130,7 @@ it("keeps complete skill evidence and external identity for saved discovery", as
         {
           ...example,
           skills,
+          company_slug: "studio",
           source: "greenhouse",
           source_type: "ats",
           external_id: "studio:123",
@@ -150,13 +141,14 @@ it("keeps complete skill evidence and external identity for saved discovery", as
     }),
   );
   vi.stubGlobal("fetch", fetcher);
-  const page = await searchProvider({
-    query,
-    provider: "FreeHire",
-    profile: { roles: ["frontend"], seniority: ["senior"] },
-  });
+  const page = await searchFreeHire({ query, profile });
   expect(page.roles).toMatchObject([
-    { externalId: "studio:123", facts: { skills, employment: "full_time", category: "frontend" } },
+    {
+      source: "FreeHire",
+      employerRef: { provider: "FreeHire", id: "studio" },
+      externalId: "studio:123",
+      facts: { skills, employment: "full_time", category: "frontend" },
+    },
   ]);
   const [call] = fetcher.mock.calls;
   const [url] = call!;
@@ -174,6 +166,6 @@ it("does not construct hosted links from malformed posting IDs", async () => {
     "fetch",
     vi.fn(async () => Response.json({ data })),
   );
-  const page = await searchProvider({ provider: "FreeHire", query, profile });
+  const page = await searchFreeHire({ query, profile });
   expect(page.roles.map((role) => role.url)).toEqual([undefined, undefined]);
 });
