@@ -14,8 +14,12 @@ import {
   runsPath as runs,
   type Role,
 } from "@outpost/contracts";
-import { createApp } from "./app";
-import { linkEmployers, relinkEmployer, resolveEmployer } from "./employer";
+import { createApp } from "../app";
+import {
+  linkEmployers,
+  relinkEmployer,
+  resolveEmployer,
+} from "../repositories/employerIdentity.repository";
 
 // Logos arrive through the same guarded downloader as direct imports.
 const logoReply = vi.hoisted(() => ({ type: "image/webp", body: Buffer.from("RIFF") }));

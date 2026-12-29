@@ -1,4 +1,6 @@
 import { load } from "cheerio";
+import { createHash } from "node:crypto";
+
 import { maxLabelLength, maxSkills, maxHighlights, type Posting } from "@outpost/contracts";
 
 const start = 0;
@@ -8,6 +10,7 @@ function field(value: unknown) {
   if (typeof value !== "string") return;
   return value.replace(/\s+/g, " ").trim().slice(start, maxLabelLength) || undefined;
 }
+
 function list(value: unknown, limit = maxHighlights) {
   const items = [value]
     .flat()
@@ -17,6 +20,7 @@ function list(value: unknown, limit = maxHighlights) {
 }
 
 type Metadata = Partial<Record<keyof NonNullable<Posting["facts"]>, unknown>>;
+
 export function normalize<T extends { description: string; facts?: Posting["facts"] }>(
   item: T,
   metadata: Metadata = item.facts ?? {},
@@ -93,3 +97,12 @@ export function normalize<T extends { description: string; facts?: Posting["fact
   };
   return { ...item, description, ...(Object.values(facts).some(Boolean) ? { facts } : {}) };
 }
+
+export function fingerprint(text: string) {
+  return createHash("sha256").update(text.toLowerCase().replace(/\s+/g, " ").trim()).digest("hex");
+}
+
+export const frontendPattern = /front[ -]end/g;
+export const frontend = "frontend";
+export const lower = (value: string) =>
+  value.trim().toLowerCase().replace(frontendPattern, frontend);

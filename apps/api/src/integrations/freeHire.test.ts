@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { searchProvider } from "./providers";
+import { searchProvider } from "./freeHire";
 const profile = { roles: ["frontend"], seniority: ["senior"] };
 const query = "Developer in Toronto";
 const example = {

@@ -4,6 +4,21 @@ Follow [Getting started](../README.md#getting-started) to run the app. Keep the 
 
 Run `pnpm db:seed` to try Outpost with two fictional jobs. Running it again preserves your edits.
 
+## Following an API request
+
+Start in [apps/api/src](../apps/api/src). `server.ts` connects to PostgreSQL and starts the scheduler. `app.ts` registers the request safeguards, routes and error handler.
+
+To follow `POST /api/jobs`, search for `jobs.` in your editor’s file picker.
+
+1. [jobs.routes.ts](../apps/api/src/routes/jobs.routes.ts) maps the method and path to `controller.save`. Paths and input schemas live in [contracts](../packages/contracts/index.ts).
+2. [jobs.controller.ts](../apps/api/src/controllers/jobs.controller.ts) validates the request and maps the result to an HTTP response.
+3. [jobs.service.ts](../apps/api/src/services/jobs.service.ts) checks for a duplicate, handles a saved opportunity or imports a posting when permitted.
+4. [jobs.repository.ts](../apps/api/src/repositories/jobs.repository.ts) uses Drizzle to save the job and link the opportunity in one transaction.
+
+Keep standalone rules such as [matching](../apps/api/src/domain/jobMatching.ts) in `domain/`. Put external calls in `integrations/` and reusable technical helpers in `utils/`. Services coordinate operations across resources. A service can expose a simple repository read directly.
+
+Database tests in `src/tests/*.db.test.ts` run serially against `outpost_test`. Isolated tests live beside the code they exercise. Run `pnpm test apps/api` for both.
+
 ## Testing
 
 Create a separate test database and install Chromium once.

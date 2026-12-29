@@ -1,9 +1,10 @@
-import { indexExistingJobs } from "./opportunities";
-import { linkEmployers } from "./employer";
-import { local } from "../../../local.config";
 import { connect } from "@outpost/database";
+
+import { local } from "../../../local.config";
 import { createApp } from "./app";
-import { startScheduler } from "./discovery";
+import { linkEmployers } from "./repositories/employerIdentity.repository";
+import { indexExistingJobs } from "./repositories/opportunities.repository";
+import { startScheduler } from "./services/discovery.service";
 
 const db = connect();
 await indexExistingJobs(db);

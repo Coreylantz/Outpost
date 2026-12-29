@@ -1,6 +1,7 @@
 import { Readable } from "node:stream";
 import { vi, expect, it } from "vitest";
-import { extractPosting, importPosting, isPublicAddress } from "./import";
+import { isPublicAddress } from "../utils/download";
+import { extractPosting, importPosting } from "./postingImporter";
 
 vi.mock("node:https", () => ({ get: (...args: unknown[]) => download(...args) }));
 const download = vi.fn();
