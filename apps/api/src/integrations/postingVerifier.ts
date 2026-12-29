@@ -1,18 +1,19 @@
-import { postingId, type Role } from "@outpost/contracts";
-import { and, eq, opportunities } from "@outpost/database";
-import { companyName } from "./employer";
-import { enabled } from "./discovery";
-import { readPage, isRecord } from "./providers";
-import type { Database, Opportunity } from "./opportunities";
+import { type Role, postingId } from "@outpost/contracts";
+
+import { companyName } from "../domain/employerIdentity";
+import { status } from "../utils/httpStatus";
+import { readPage, isRecord } from "../utils/readPage";
 
 // A live click may need both the board record and its destination. Share one six-second budget.
 const timeoutMs = 6000;
-const gone = 410;
-const unknown = { availability: "unknown", evidence: "Unable to verify this posting" } as const;
+export const unknown = {
+  availability: "unknown",
+  evidence: "Unable to verify this posting",
+} as const;
 const closed = { availability: "closed", evidence: "Employer reports the vacancy closed" } as const;
 const open = { availability: "open", evidence: "Matched current employer listing" } as const;
 
-async function inspect(role: Role) {
+export async function inspect(role: Role) {
   if (!role.url) return unknown;
   // Strict URL shapes prevent forwarding tracking parameters, redirects or credentials.
   const greenhouse = role.url.match(
@@ -33,7 +34,7 @@ async function inspect(role: Role) {
       : "https://api.lever.co/v0/postings/" + board + "/" + id + "?mode=json";
   const options = { redirect: "error", signal: AbortSignal.timeout(timeoutMs) } as const;
   const response = await fetch(endpoint, options);
-  if (response.status === gone && !ashby) return closed;
+  if (response.status === status.gone && !ashby) return closed;
   const data = await readPage(response);
   if (!isRecord(data)) return unknown;
   const item =
@@ -68,18 +69,6 @@ async function inspect(role: Role) {
     return unknown;
   const destination = await fetch(role.url, options);
   await destination.body?.cancel();
-  if (destination.status === gone) return closed;
+  if (destination.status === status.gone) return closed;
   return destination.ok ? open : unknown;
-}
-
-export async function verify(db: Database, row: Opportunity) {
-  if (!(await enabled(db, "Direct"))) return;
-  const result = await inspect(row.role).catch(() => unknown);
-  if (row.availability === "closed" && result.availability === "unknown") return row;
-  const [updated] = await db
-    .update(opportunities)
-    .set({ ...result, checkedAt: new Date() })
-    .where(and(eq(opportunities.id, row.id), eq(opportunities.role, row.role)))
-    .returning();
-  return updated;
 }

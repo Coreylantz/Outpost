@@ -11,12 +11,12 @@ import {
   manualEntryCode,
 } from "@outpost/contracts";
 import { connect } from "@outpost/database";
-import { createApp } from "./app";
+import { createApp } from "../app";
 
 const search = vi.hoisted(() => vi.fn());
-vi.mock(import("./providers"), async (original) => ({
+vi.mock(import("../integrations/freeHire"), async (original) => ({
   ...(await original()),
-  searchProvider: search,
+  searchFreeHire: search,
 }));
 const databaseUrl = process.env.TEST_DATABASE_URL;
 const invalid = 400;
@@ -145,6 +145,13 @@ describe.runIf(databaseUrl)("job persistence", () => {
     await api.patch(path).send({ stage: "Applied" }).expect(notFound);
   });
 
+  it.each([jobsPath, integrationsPath, exclusionsPath])(
+    "reads %s without parsing a request body",
+    async (path) => {
+      await api.get(path).type("json").send("{").expect("Cache-Control", "no-store").expect(ok);
+    },
+  );
+
   it("rejects untrusted origins, form posts and invalid URLs", async () => {
     await api.get(jobsPath).set("Host", "example.org").expect(forbidden);
     await api.post(jobsPath).set("Origin", "https://example.org").send({ url }).expect(forbidden);
@@ -159,6 +166,23 @@ describe.runIf(databaseUrl)("job persistence", () => {
     FreeHire: { enabled: false, setupComplete: true },
     JSearch: { enabled: false, setupComplete: false },
   };
+
+  it("rejects a paid provider override without contacting it even with a key", async () => {
+    const fetcher = vi.fn();
+    vi.stubGlobal("fetch", fetcher);
+    vi.stubEnv("JSEARCH_API_KEY", "fixture");
+    try {
+      await api
+        .post(discoveryPath)
+        .send({ provider: "JSearch", query: "Developer" })
+        .expect(invalid);
+      expect(fetcher).not.toHaveBeenCalled();
+      expect(search).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
 
   it("rejects paid discovery even when configured", async () => {
     vi.stubEnv("JSEARCH_API_KEY", "fixture");
@@ -239,8 +263,12 @@ describe.runIf(databaseUrl)("job persistence", () => {
   });
 
   it("persists company exclusions across providers and leaves manual imports available", async () => {
-    const company = "Example Studio";
-    const blocked = { ...fields, company: "EXAMPLE  Studio, Inc.", url };
+    const company = "Example Studio " + crypto.randomUUID();
+    const blocked = {
+      ...fields,
+      company: company.toUpperCase().replace(" ", "  ") + ", Inc.",
+      url,
+    };
 
     const manualUrl = url + "/manual";
     vi.stubEnv("JSEARCH_API_KEY", "fixture");

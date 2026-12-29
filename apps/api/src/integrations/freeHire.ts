@@ -1,42 +1,17 @@
-import { createHash } from "node:crypto";
-import { normalize } from "./normalize";
 import {
   intermediary,
   postingId,
   posting,
-  type DiscoveryQuery,
   type providers,
   type Role,
   type Preferences,
 } from "@outpost/contracts";
 
-// Bound each page, including decoded response bytes.
+import { fingerprint, normalize } from "../domain/postingNormalization";
+import { readPage, isRecord, unavailable } from "../utils/readPage";
+
 export const pageSize = 20;
-const maxBytes = 2_000_000;
 const timeoutMs = 10_000;
-const unavailable = "Search unavailable";
-
-export async function readBody(response: Response, limit = maxBytes) {
-  if (!response.ok || !response.body || Number(response.headers.get("content-length")) > limit) {
-    await response.body?.cancel();
-    throw new Error(unavailable);
-  }
-  const chunks: Uint8Array[] = [];
-  let bytes = 0;
-  for await (const chunk of response.body) {
-    bytes += chunk.byteLength;
-    if (bytes > limit) throw new Error(unavailable);
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks);
-}
-export async function readPage(response: Response) {
-  return JSON.parse((await readBody(response)).toString()) as Record<string, unknown>;
-}
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
 
 // Verified 2026-12-17 via the employer page's Apply href (Workday URL + /apply).
 // The public page and ATS use different IDs. Match the entire posting URL to avoid
@@ -96,6 +71,7 @@ async function getJson(url: string) {
   if (!isRecord(data)) throw Error(unavailable);
   return data;
 }
+
 async function freeHireEmployer(id: string): Promise<EmployerFacts> {
   const source = freeHireApi + "companies/" + encodeURIComponent(id) + "?limit=1";
   const data = await getJson(source);
@@ -117,27 +93,26 @@ async function freeHireEmployer(id: string): Promise<EmployerFacts> {
     logo: text((detail as Record<string, unknown>).company_logo),
   };
 }
+
 // Sources that can describe an employer from their own ID for it.
 export const employerLookups: Partial<
   Record<(typeof providers)[number], (id: string) => Promise<EmployerFacts>>
 > = { FreeHire: freeHireEmployer };
 
-export function fingerprint(text: string) {
-  return createHash("sha256").update(text.toLowerCase().replace(/\s+/g, " ").trim()).digest("hex");
-}
-
 // Only roles with a direct FreeHire category mapping can narrow the feed.
 // A mixed or free-form profile must keep the full text search.
 const freeHireCategories = new Set(["frontend", "backend", "fullstack", "mobile", "devops"]);
 const employerSources = ["ats", "company"];
-type ProviderSearch = DiscoveryQuery & {
-  provider: (typeof providers)[number];
+
+type FreeHireSearch = {
+  query: string;
   profile: Pick<Preferences, "roles" | "seniority">;
   offset?: number;
 };
-export async function searchProvider({ provider, query, profile, offset }: ProviderSearch) {
-  if (provider !== "FreeHire") throw Error(unavailable);
-  const url = new URL("https://freehire.me/api/v1/agent/jobs/search");
+
+export async function searchFreeHire({ query, profile, offset }: FreeHireSearch) {
+  const provider = "FreeHire";
+  const url = new URL("agent/jobs/search", freeHireApi);
   url.search = new URLSearchParams({
     q: query,
     countries: "CA",

@@ -1,114 +1,27 @@
-import { normalizeUrl, type Preferences, type Role, type RunCounts } from "@outpost/contracts";
+import { type Role, type RunCounts } from "@outpost/contracts";
 import {
-  or,
-  inArray,
-  arrayOverlaps,
   eq,
+  desc,
   isNull,
+  inArray,
   jobs,
   opportunities,
   sql,
-  type connect,
+  and,
+  or,
+  arrayOverlaps,
 } from "@outpost/database";
-import { companyName, relinkEmployer, type Lookup } from "./employer";
-import { normalize } from "./normalize";
-import { fingerprint } from "./providers";
 
-export type Database = ReturnType<typeof connect>;
+import { companyName } from "../domain/employerIdentity";
+import { identity, titleKey, signature } from "../domain/postingIdentity";
+import { normalize, frontendPattern, frontend, lower } from "../domain/postingNormalization";
+import type { Database } from "../utils/database";
+import { type Lookup, relinkEmployer } from "./employerIdentity.repository";
+
 type Transaction = Pick<Database, "execute" | "select" | "update" | "insert">;
+
 export type Opportunity = typeof opportunities.$inferSelect;
 type JobRow = typeof jobs.$inferSelect;
-const frontendPattern = /front[ -]end/g;
-const frontend = "frontend";
-const lower = (value: string) => value.trim().toLowerCase().replace(frontendPattern, frontend);
-type Criteria = NonNullable<Preferences["preferred"]>;
-function evidence(role: Role, criteria: Criteria) {
-  const { title, facts } = role;
-  const { seniority, location, workMode, compensation } = facts ?? {};
-  const level = seniority ?? title.match(/\b(junior|senior|staff|principal|intern)\b/i)?.shift();
-  const annual =
-    compensation?.currency.toUpperCase() === "CAD" &&
-    /^(year|yearly|annual)$/i.test(compensation.period);
-  return {
-    roles: criteria.roles?.some(
-      (r) => lower(title).includes(lower(r)) || lower(facts?.category ?? "") === lower(r),
-    ),
-    seniority: level ? criteria.seniority?.some((s) => lower(s) === lower(level)) : undefined,
-    locations: location
-      ? criteria.locations?.some((l) => lower(location).includes(lower(l)))
-      : undefined,
-    workModes: workMode ? criteria.workModes?.some((m) => lower(m) === lower(workMode)) : undefined,
-    minimumAnnualCad:
-      annual && criteria.minimumAnnualCad
-        ? compensation.maximum >= criteria.minimumAnnualCad
-        : undefined,
-  };
-}
-function searchable(role: Role) {
-  const { facts } = role;
-  return lower(
-    [
-      role.title,
-      role.description,
-      ...(facts?.skills ?? []),
-      ...(facts?.requirements ?? []),
-      ...(facts?.responsibilities ?? []),
-    ].join(" "),
-  );
-}
-export function matches(role: Role, p: Preferences) {
-  const { location = "", workMode = "" } = role.facts ?? {};
-  const result = evidence(role, p);
-  if (!result.roles || result.minimumAnnualCad === false) return false;
-  if (p.seniority.length && result.seniority === false) return false;
-  if (p.workModes.length && result.workModes === false) return false;
-  if (p.remoteCanada && /\b(outside|except|excluding)\b[^,;]*\bcanada\b/i.test(location))
-    return false;
-  const remote =
-    p.remoteCanada && lower(workMode) === "remote" && /\bcanada\b|^ca$/i.test(location);
-  if (p.locations.length && result.locations === false && !remote) return false;
-  const text = searchable(role);
-  if (p.excludedKeywords.some((k) => text.includes(lower(k)))) return false;
-  return p.requiredKeywords.every((k) => text.includes(lower(k)));
-}
-
-export function preferenceMatches(role: Role, p?: Preferences) {
-  const text = searchable(role);
-  const matchedKeywords = p?.keywords.filter((k) => text.includes(lower(k))) ?? [];
-  const matchedPreferences = Object.entries(evidence(role, p?.preferred ?? {}))
-    .filter(([, match]) => match)
-    .map(([key]) => key);
-  return { matchedKeywords, matchedPreferences };
-}
-function identity(role: Role) {
-  const keys = [];
-  const requisition = role.externalId?.match(/REQ-?\d+/i)?.shift();
-  if (requisition && role.fingerprint)
-    keys.push(JSON.stringify([companyName(role.company), requisition, role.fingerprint]));
-  if (role.origin && role.externalId) keys.push(JSON.stringify([role.origin, role.externalId]));
-  if (role.url) {
-    const url = new URL(normalizeUrl(role.url));
-    if (url.hostname === "boards.greenhouse.io") url.hostname = "job-boards.greenhouse.io";
-    if (url.hostname === "job-boards.greenhouse.io") {
-      url.search = "";
-      url.hash = "";
-    }
-    keys.push(url.href.replace(/\/$/, ""));
-  }
-  return keys;
-}
-
-const titleKey = (role: Role) => "title:" + lower(role.title);
-function signature(role: Role) {
-  return (
-    "content:" +
-    JSON.stringify([
-      companyName(role.company),
-      lower(role.title),
-      role.fingerprint ?? fingerprint(role.description),
-    ])
-  );
-}
 
 function snapshot(row: JobRow): Role {
   return normalize({
@@ -133,6 +46,7 @@ export async function lockedIndex(
     mode === "tracker"
       ? row.identities
       : [...row.identities, signature(row.role), titleKey(row.role)];
+
   function put(row: Opportunity, previous?: Opportunity) {
     if (previous) {
       for (const key of keysFor(previous)) byKey.get(key)?.delete(previous);
@@ -143,6 +57,7 @@ export async function lockedIndex(
       byKey.set(key, group);
     }
   }
+
   function find(keys: string[]) {
     return [...new Set(keys.flatMap((key) => [...(byKey.get(key) ?? [])]))];
   }
@@ -316,4 +231,35 @@ export async function review(db: Database, id: string, decision: Opportunity["re
       .returning();
     return updated;
   });
+}
+
+export async function findOpportunity(db: Database, id: string, tracked = false) {
+  const target = tracked ? opportunities.jobId : opportunities.id;
+  const [row] = await db.select().from(opportunities).where(eq(target, id));
+  return row;
+}
+
+export async function listOpportunities(db: Database, all: boolean) {
+  const visible = and(
+    eq(opportunities.review, "unread"),
+    inArray(opportunities.availability, ["open", "unknown"]),
+  );
+  return db
+    .select()
+    .from(opportunities)
+    .where(all ? undefined : visible)
+    .orderBy(desc(opportunities.qualifiedAt));
+}
+
+export async function saveVerification(
+  db: Database,
+  row: Opportunity,
+  result: Pick<Opportunity, "availability" | "evidence">,
+) {
+  const [updated] = await db
+    .update(opportunities)
+    .set({ ...result, checkedAt: new Date() })
+    .where(and(eq(opportunities.id, row.id), eq(opportunities.role, row.role)))
+    .returning();
+  return updated;
 }

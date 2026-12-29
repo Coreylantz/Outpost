@@ -23,6 +23,10 @@ The [feature tickets](features/README.md) show what works today. Keep older deci
 
 D26–D36 were recorded on 2026-12-18.
 
+## API organization
+
+<a id="d37"></a>**D37** Group backend files by responsibility and repeat the resource name across layers. A developer can scan all endpoints in one directory and follow a resource through matching filenames. Keep Express in routes, controllers and middleware so the scheduler and future MCP tools can reuse service operations. See the [request walkthrough](development.md#following-an-api-request).
+
 ## Earlier decisions
 
 | ID                  | Decision                                                                                                      | Why                                                                                                                    |

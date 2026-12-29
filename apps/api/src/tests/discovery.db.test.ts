@@ -1,9 +1,10 @@
-import { indexExistingJobs } from "./opportunities";
+import { indexExistingJobs } from "../repositories/opportunities.repository";
 import { afterAll, afterEach, describe, it, vi, expect } from "vitest";
 import request from "supertest";
 import { connect } from "@outpost/database";
-import { dueSlot, runDiscovery } from "./discovery";
-import { createApp } from "./app";
+import { dueSlot } from "../domain/scheduling";
+import { runDiscovery } from "../services/discovery.service";
+import { createApp } from "../app";
 import {
   integrationsPath,
   exclusionsPath,
